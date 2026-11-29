@@ -13,7 +13,7 @@
     <link rel="icon" type="image/png" href="logo.png" />
     <!-- PWA Manifest & Mobil Uygulama Bağlantıları -->
 <link rel="manifest" href="/manifest.json">
-<meta name="theme-color" content="#11D487">
+<meta name="theme-color" content="#E60E0E">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="EN-APP">
@@ -132,10 +132,12 @@
         html { scroll-behavior: smooth; transition: background-color 0.4s ease, color 0.4s ease; overflow-x: hidden; }
         body {
             font-family: 'Plus Jakarta Sans', sans-serif;
-            padding-bottom: 90px;
             background: #f8f4f4;
             color: #1a2332;
             transition: background 0.5s ease, color 0.5s ease;
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
         }
         .dark body, body.dark {
             background: #0d0608;
@@ -458,13 +460,136 @@
         .faq-icon { transition: transform 0.3s ease; }
         .faq-icon.rotated { transform: rotate(45deg); }
 
-        /* ── HALK GÜNÜ BANNER ── */
-        #halk-gunu-banner {
-            background: linear-gradient(90deg, #E11D48, #be123c, #E11D48);
-            background-size: 200% 100%;
-            animation: bannerShift 4s ease infinite;
+        /* ── HALK GÜNÜ KAMPANYA (Günaydın Bölümü) ── */
+        .halk-gunu-campaign {
+            position: relative;
+            overflow: visible;
+            background: transparent;
+            border: none;
+            box-shadow: none;
+            border-radius: 0;
+            padding: 0;
+            margin: 0 auto;
         }
-        @keyframes bannerShift { 0%,100%{background-position:0%} 50%{background-position:100%} }
+        .dark .halk-gunu-campaign { background: transparent; }
+
+        /* Üst ince altın ayrıcısı */
+        .campaign-top-line {
+            height: 2px;
+            width: 100%;
+            max-width: 720px;
+            margin: 0 auto 14px auto;
+            background: linear-gradient(to right, transparent, #FFD700, #FFD700, transparent);
+            border-radius: 2px;
+            opacity: 0.55;
+        }
+        .dark .campaign-top-line { opacity: 0.45; }
+
+        .campaign-row {
+            align-items: center;
+        }
+        .campaign-lead { gap: 3px; }
+        .campaign-kicker {
+            border: 1px solid rgba(225,29,72,0.22);
+            color: #E11D48;
+            background: rgba(225,29,72,0.07);
+            box-shadow: 0 0 14px rgba(225,29,72,0.10);
+        }
+        .dark .campaign-kicker { border-color: rgba(225,29,72,0.35); background: rgba(225,29,72,0.12); }
+        .campaign-dot {
+            animation: campaignDotPulse 2s ease-in-out infinite;
+            box-shadow: 0 0 8px #E11D48;
+        }
+        @keyframes campaignDotPulse {
+            0%,100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.5; transform: scale(1.3); }
+        }
+        .campaign-title {
+            font-family: 'League Spartan', sans-serif;
+            color: #1a2332;
+            line-height: 1.1;
+            letter-spacing: -0.02em;
+            font-weight: 700;
+            font-size: clamp(1.15rem, 2.2vw, 1.9rem);
+            background: linear-gradient(to right, #FFD700, #FFA500);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        .dark .campaign-title { color: #ffffff; background: none; -webkit-text-fill-color: inherit; }
+
+        /* Sayacı biraz daha kompakt ve şık yap */
+        .countdown-wrap {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 6px;
+            width: 100%;
+        }
+        .countdown-grid { margin-top: 0; width: 100%; }
+        .countdown-item { display: flex; flex-direction: column; align-items: center; }
+        .countdown-value {
+            font-family: 'League Spartan', sans-serif;
+            font-size: clamp(1.1rem, 2.2vw, 1.7rem);
+            font-weight: 600;
+            line-height: 1;
+            color: #1a2332;
+            display: block;
+            text-shadow: 0 2px 10px rgba(225,29,72,0.12);
+        }
+        .dark .countdown-value { color: #ffffff; text-shadow: 0 2px 10px rgba(0,0,0,0.5); }
+        .countdown-label {
+            font-size: 9px;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.18em;
+            margin-top: 5px;
+            color: #6b7280;
+        }
+        .dark .countdown-label { color: #9ca3af; }
+
+        .countdown-subtitle {
+            font-family: 'League Spartan', sans-serif;
+            font-size: 10px;
+            font-weight: 700;
+            letter-spacing: 0.15em;
+            text-transform: uppercase;
+            color: #6b7280;
+            margin-bottom: 4px;
+            display: block;
+            width: 100%;
+            text-align: left;
+        }
+        .dark .countdown-subtitle { color: #9ca3af; }
+        .countdown-value { transition: transform 0.25s ease, color 0.3s ease; }
+        .countdown-value.tick { transform: scale(1.12); color: #E11D48; }
+        .dark .countdown-value.tick { color: #fbbf24; }
+
+        .campaign-message { font-family: 'League Spartan', sans-serif; }
+        .campaign-message-text {
+            font-size: clamp(1.05rem, 2vw, 1.5rem);
+            font-weight: 900;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            color: #E11D48;
+            background: linear-gradient(135deg, #FFD700, #FFA500);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            text-shadow: 0 0 16px rgba(255,215,0,0.3);
+            display: inline-block;
+            transition: transform 0.4s ease, text-shadow 0.4s ease;
+        }
+        .dark .campaign-message-text { color: #fbbf24; text-shadow: 0 0 20px rgba(255,215,0,0.4); }
+        .campaign-message-text.son-cagri {
+            font-size: clamp(1.15rem, 2.4vw, 1.7rem);
+            text-shadow: 0 0 22px rgba(255,215,0,0.5), 0 0 8px rgba(225,29,72,0.35);
+            animation: sonCagriPulse 2.5s ease-in-out infinite;
+        }
+        @keyframes sonCagriPulse {
+            0%,100% { transform: scale(1); text-shadow: 0 0 22px rgba(255,215,0,0.5); }
+            50% { transform: scale(1.03); text-shadow: 0 0 34px rgba(255,215,0,0.65), 0 0 10px rgba(225,29,72,0.45); }
+        }
         .section-label {
             display: inline-flex; align-items: center; gap: 8px;
             padding: 6px 16px; border-radius: 9999px;
@@ -515,16 +640,32 @@
             backdrop-filter: blur(1px);
             -webkit-backdrop-filter: blur(1px);
         }
+        /* ── VİDEO VİTRİN (Mağaza Vitrini Sunumu) ── */
+        .video-vitrin {
+            transition: transform 0.5s cubic-bezier(0.4,0,0.2,1), box-shadow 0.5s ease, border-color 0.5s ease;
+        }
+        .video-vitrin.group:hover {
+            transform: translateY(-4px);
+            border-color: rgba(225,29,72,0.35);
+            box-shadow: 0 30px 70px rgba(225,29,72,0.14) !important;
+        }
+        .video-cover {
+            transition: opacity 0.5s ease, background 0.5s ease;
+        }
+        /* ── YENİ KURUMSAL FOOTER ── */
+        .brand-logo { height: 42px; width: auto; border-radius: 14px; }
+        .footer-card { transition: box-shadow 0.4s cubic-bezier(0.4,0,0.2,1); }
+        .footer-card:hover { box-shadow: 0 24px 70px rgba(225,29,72,0.10) !important; }
+        .dark .footer-card { box-shadow: 0 24px 70px rgba(0,0,0,0.45) !important; }
+        .footer-card .links-col a i, .footer-card .contact-col .w-6 i { transition: all 0.35s ease; }
+        .footer-card .links-col a:hover i { transform: translateX(4px); color: #E11D48 !important; }
+        .footer-card .contact-col .w-6:hover { background: #E11D48; color: #ffffff !important; transform: rotate(-6deg) scale(1.12); }
+        .footer-card a:hover { text-shadow: 0 0 12px rgba(225,29,72,0.35); }
     </style>
 </head>
 <body class="text-slate-900 dark:text-slate-100 antialiased page-transition">
     <div class="page-bg"></div>
     <div class="noise-overlay"></div>
-
-    <!-- HALK GÜNÜ BANNER -->
-    <div id="halk-gunu-banner" class="hidden text-white text-center py-2.5 font-black text-[10px] uppercase tracking-[0.4em] fixed top-0 w-full z-[80] shadow-xl">
-        ✦ Bugün Çarşamba: Halk Günü İndirimleri Başladı ✦
-    </div>
 
     <!-- ─────────────────────────────────── -->
     <!-- ÜST YÜZEN NAVBAR                    -->
@@ -692,10 +833,41 @@
                 <div class="welcome-content relative z-10 w-full md:w-auto">
                     <div class="welcome-date dark:text-slate-400" id="turkey-date">—</div>
                     <h1 class="welcome-title dark:text-white" id="dynamic-greeting">Günaydın</h1>
-                    <p class="welcome-subtitle dark:text-slate-300">
-                        En şık parçalar şimdi özel fiyatlarla<br>
-                        çarşamba günleri mağazamızda!
-                    </p>
+
+                    <!-- HALK GÜNÜ KAMPANYA ALANI (Günaydın bölümüne taşınmıştır) -->
+                    <div class="halk-gunu-campaign relative z-10 mt-6 md:mt-8">
+                        <!-- Üst ince altın ayrıcısı -->
+                        <div class="campaign-top-line"></div>
+
+                        <div class="campaign-row flex flex-col items-start gap-6 px-6 md:px-8 py-4 md:py-6 text-left">
+                            <div class="campaign-lead flex flex-col items-start gap-2">
+                                <h2 class="campaign-title text-xl sm:text-2xl md:text-3xl font-bold tracking-tight">HALK GÜNLERİNİ KAÇIRMA!</h2>
+                            </div>
+
+                            <div class="countdown-wrap w-full max-w-xs sm:max-w-md md:max-w-lg flex flex-col items-start gap-3">
+                                <span id="countdown-subtitle" class="countdown-subtitle text-[10px] md:text-xs font-black uppercase tracking-widest text-slate-500 dark:text-slate-400 mb-1">BAŞLAMASINA KALAN SÜRE</span>
+                                <div class="countdown-grid grid grid-cols-2 md:grid-cols-4 gap-3 md:gap-6 text-center w-full justify-items-center">
+                                    <div class="countdown-item flex flex-col items-center">
+                                        <span class="countdown-value" id="cd-days">00</span>
+                                        <span class="countdown-label">Gün</span>
+                                    </div>
+                                    <div class="countdown-item flex flex-col items-center">
+                                        <span class="countdown-value" id="cd-hours">00</span>
+                                        <span class="countdown-label">Saat</span>
+                                    </div>
+                                    <div class="countdown-item flex flex-col items-center">
+                                        <span class="countdown-value" id="cd-minutes">00</span>
+                                        <span class="countdown-label">Dakika</span>
+                                    </div>
+                                    <div class="countdown-item flex flex-col items-center">
+                                        <span class="countdown-value" id="cd-seconds">00</span>
+                                        <span class="countdown-label">Saniye</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
                     <div class="welcome-link dark:text-slate-200">
                         Günlük özetiniz için tıklayın <span class="arrow">&gt;</span>
                     </div>
@@ -857,10 +1029,22 @@
     <!-- YENİ KALIP KOLEKSİYONU SECTION (VİDEO ARKA PLAN: banner1.mp4, SOLA HİZALI, KARTÇIK YOK) -->
     <!-- ─────────────────────────────────── -->
     <section class="relative py-28 md:py-36 px-6 overflow-hidden text-white" id="kalip-section">
-        <!-- VİDEO ARKA PLAN (banner1.mp4) -->
-        <video autoplay muted loop playsinline class="absolute inset-0 w-full h-full object-cover">
-            <source src="banner1.mp4" type="video/mp4">
-        </video>
+        <!-- VİDEO VİTRİN (banner1.mp4) -->
+        <div class="video-vitrin absolute inset-0 rounded-[32px] overflow-hidden border group trans" style="border:1px solid rgba(255,255,255,0.10); box-shadow:0 20px 60px rgba(0,0,0,0.10);">
+            <video autoplay muted loop playsinline class="absolute inset-0 w-full h-full object-cover">
+                <source src="banner1.mp4" type="video/mp4">
+            </video>
+            <div class="video-cover absolute inset-0 bg-gradient-to-t from-[#07070b]/70 via-transparent to-transparent flex items-end p-8 md:p-16 opacity-60 group-hover:opacity-90 transition-opacity duration-500">
+                <div class="w-full">
+                    <div class="flex items-center gap-2 opacity-0 group-hover:opacity-100 transition-opacity duration-500 delay-75">
+                        <div class="w-10 h-10 rounded-full bg-white/25 backdrop-blur-sm flex items-center justify-center text-rose-500 text-xl shadow-lg">
+                            <i class="fas fa-play"></i>
+                        </div>
+                        <span class="text-white/90 text-sm font-semibold tracking-widest uppercase shadow-sm">Koleksiyonu İzleyin</span>
+                    </div>
+                </div>
+            </div>
+        </div>
         <!-- Karartma / Degradeli Katman -->
         <div class="backdrop-section-overlay"></div>
 
@@ -1051,10 +1235,22 @@
     <!-- MÜŞTERİ YORUMLARI BÖLÜMÜ (VİDEO ARKA PLAN: banner2.mp4, YORUMLAR KORUNUYOR, SOLA HİZALI AKIŞ) -->
     <!-- ─────────────────────────────────── -->
     <section class="relative py-28 md:py-36 px-6 overflow-hidden text-white" id="reviews-section">
-        <!-- VİDEO ARKA PLAN (banner2.mp4) -->
-        <video autoplay muted loop playsinline class="absolute inset-0 w-full h-full object-cover">
-            <source src="banner2.mp4" type="video/mp4">
-        </video>
+        <!-- VİDEO VİTRİN (banner2.mp4) -->
+        <div class="video-vitrin absolute inset-0 rounded-[32px] overflow-hidden border group trans" style="border:1px solid rgba(255,255,255,0.10); box-shadow:0 20px 60px rgba(0,0,0,0.10);">
+            <video autoplay muted loop playsinline class="absolute inset-0 w-full h-full object-cover">
+                <source src="banner2.mp4" type="video/mp4">
+            </video>
+            <div class="video-cover absolute inset-0 bg-gradient-to-t from-[#07070b]/70 via-transparent to-transparent flex items-end p-8 md:p-16 opacity-60 group-hover:opacity-90 transition-opacity duration-500">
+                <div class="w-full">
+                    <div class="flex items-center gap-2 opacity-0 group-hover:opacity-100 transition-opacity duration-500 delay-75">
+                        <div class="w-10 h-10 rounded-full bg-white/25 backdrop-blur-sm flex items-center justify-center text-rose-500 text-xl shadow-lg">
+                            <i class="fas fa-play"></i>
+                        </div>
+                        <span class="text-white/90 text-sm font-semibold tracking-widest uppercase shadow-sm">Müşteri Deneyimleri</span>
+                    </div>
+                </div>
+            </div>
+        </div>
         <!-- Karanlık Degradeli Katman -->
         <div class="backdrop-section-overlay"></div>
 
@@ -1323,10 +1519,22 @@
     <!-- MÜŞTERİ MEMNUNİYETİ / ÖZELLİKLER (VİDEO ARKA PLAN: banner3.mp4, METİN HALİNDE, SOLA HİZALI) -->
     <!-- ─────────────────────────────────── -->
     <section class="relative py-28 md:py-36 px-6 overflow-hidden text-white" id="features-section">
-        <!-- VİDEO ARKA PLAN (banner3.mp4) -->
-        <video autoplay muted loop playsinline class="absolute inset-0 w-full h-full object-cover">
-            <source src="banner3.mp4" type="video/mp4">
-        </video>
+        <!-- VİDEO VİTRİN (banner3.mp4) -->
+        <div class="video-vitrin absolute inset-0 rounded-[32px] overflow-hidden border group trans" style="border:1px solid rgba(255,255,255,0.10); box-shadow:0 20px 60px rgba(0,0,0,0.10);">
+            <video autoplay muted loop playsinline class="absolute inset-0 w-full h-full object-cover">
+                <source src="banner3.mp4" type="video/mp4">
+            </video>
+            <div class="video-cover absolute inset-0 bg-gradient-to-t from-[#07070b]/70 via-transparent to-transparent flex items-end p-8 md:p-16 opacity-60 group-hover:opacity-90 transition-opacity duration-500">
+                <div class="w-full">
+                    <div class="flex items-center gap-2 opacity-0 group-hover:opacity-100 transition-opacity duration-500 delay-75">
+                        <div class="w-10 h-10 rounded-full bg-white/25 backdrop-blur-sm flex items-center justify-center text-rose-500 text-xl shadow-lg">
+                            <i class="fas fa-play"></i>
+                        </div>
+                        <span class="text-white/90 text-sm font-semibold tracking-widest uppercase shadow-sm">Kalite Standartları</span>
+                    </div>
+                </div>
+            </div>
+        </div>
         <!-- Karanlık Degradeli Katman -->
         <div class="backdrop-section-overlay"></div>
 
@@ -1383,10 +1591,22 @@
     <!-- MAĞAZA VE MÜŞTERİ VERİLERİ (VİDEO ARKA PLAN: banner4.mp4, SOLA HİZALI SAYILAR) -->
     <!-- ─────────────────────────────────── -->
     <section class="relative py-28 md:py-36 px-6 overflow-hidden text-white" id="stats-section">
-        <!-- VİDEO ARKA PLAN (banner4.mp4) -->
-        <video autoplay muted loop playsinline class="absolute inset-0 w-full h-full object-cover">
-            <source src="banner4.mp4" type="video/mp4">
-        </video>
+        <!-- VİDEO VİTRİN (banner4.mp4) -->
+        <div class="video-vitrin absolute inset-0 rounded-[32px] overflow-hidden border group trans" style="border:1px solid rgba(255,255,255,0.10); box-shadow:0 20px 60px rgba(0,0,0,0.10);">
+            <video autoplay muted loop playsinline class="absolute inset-0 w-full h-full object-cover">
+                <source src="banner4.mp4" type="video/mp4">
+            </video>
+            <div class="video-cover absolute inset-0 bg-gradient-to-t from-[#07070b]/70 via-transparent to-transparent flex items-end p-8 md:p-16 opacity-60 group-hover:opacity-90 transition-opacity duration-500">
+                <div class="w-full">
+                    <div class="flex items-center gap-2 opacity-0 group-hover:opacity-100 transition-opacity duration-500 delay-75">
+                        <div class="w-10 h-10 rounded-full bg-white/25 backdrop-blur-sm flex items-center justify-center text-rose-500 text-xl shadow-lg">
+                            <i class="fas fa-play"></i>
+                        </div>
+                        <span class="text-white/90 text-sm font-semibold tracking-widest uppercase shadow-sm">Rakamlarla EN-KA</span>
+                    </div>
+                </div>
+            </div>
+        </div>
         <!-- Karanlık Degradeli Katman -->
         <div class="backdrop-section-overlay"></div>
 
@@ -1479,77 +1699,85 @@
     </section>
 
     <!-- ─────────────────────────────────── -->
-    <!-- GELİŞMİŞ SİYAH FOOTER (KUTU YOK, OVAL YOK, BÖLÜM TASARIMI) -->
+    <!-- YENİ KURUMSAL FOOTER                -->
     <!-- ─────────────────────────────────── -->
-    <footer class="w-full bg-[#060608] text-white border-t border-white/10 pt-20 pb-12 mt-12 text-left">
-        <div class="max-w-6xl mx-auto px-6">
-            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-12 mb-16 text-left">
-                <!-- 1 & 2. Sütun: Marka Tanıtımı & Konsept -->
-                <div class="lg:col-span-2 text-left">
-                    <div class="flex items-center gap-2 mb-4">
-                        <span style="font-family:'Cormorant Garamond',serif;font-size:2rem;font-weight:700;color:#E11D48;letter-spacing:0.05em;">EN-KA</span>
-                        <span style="font-family:'Plus Jakarta Sans',sans-serif;font-size:0.9rem;font-weight:800;letter-spacing:0.25em;text-transform:uppercase;opacity:0.8;">KUMAŞ</span>
+    <footer class="w-full text-white mt-12" style="margin-top: auto;">
+        <div class="relative">
+            <div class="absolute inset-0 bg-[#0a0a0f] border-t border-white/10 z-0"></div>
+            <div class="max-w-6xl mx-auto px-6 relative z-10">
+                <div class="footer-card rounded-[32px] border border-white/10 bg-gradient-to-b from-[#0b0b12]/55 to-[#0a0a0f]/90 backdrop-blur-xl p-8 md:p-12 mb-8 shadow-2xl">
+                    <div class="grid grid-cols-1 md:grid-cols-12 gap-8 md:gap-10 mb-10">
+                        <!-- A. Marka Alanı -->
+                        <div class="md:col-span-4 brand-col">
+                            <div class="flex items-center gap-3 mb-6">
+                                <img src="logo.png" alt="EN-KA Kumaş" class="h-10 w-auto brand-logo drop-shadow" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex'">
+                                <div style="display:none;" class="brand-logo-fallback flex items-center gap-1">
+                                    <span style="font-family:'Cormorant Garamond',serif;font-size:1.5rem;font-weight:700;color:#E11D48;letter-spacing:0.05em;">EN-KA</span>
+                                    <span style="font-family:'Plus Jakarta Sans',sans-serif;font-size:0.7rem;font-weight:800;letter-spacing:0.15em;opacity:0.7;text-transform:uppercase;">KUMAŞ</span>
+                                </div>
+                            </div>
+                            <p class="text-white/65 text-sm md:text-base leading-relaxed font-light max-w-md mb-5">
+                                22 yılı aşkın tekstil deneyimiyle Ankara Keçiören'deki tek ve yetkili mağazamızda hizmet vermekteyiz. Kaliteli kumaş, uygun fiyat, güvenilir ticaret.
+                            </p>
+                            <a href="https://www.instagram.com/enka_kumascilik_a.s/" target="_blank" rel="noopener" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-white/5 border border-white/10 text-[10px] font-bold text-white uppercase tracking-wider hover:bg-white/10 hover:text-rose-400 trans">
+                                <i class="fab fa-instagram"></i> @enka_kumascilik_a.s
+                            </a>
+                        </div>
+
+                        <!-- B. Hızlı Erişim -->
+                        <div class="md:col-span-4 links-col">
+                            <h4 class="text-xs font-black uppercase tracking-[0.25em] text-white/90 mb-6">Hızlı Erişim</h4>
+                            <ul class="space-y-3.5">
+                                <li><a href="kalip-koleksiyonu.html" class="flex items-center gap-2 text-sm text-white/70 font-light hover:text-white hover:text-rose-400 trans"><i class="fas fa-drafting-compass w-5 text-rose-500/60 shrink-0"></i> Kalıp Koleksiyonu</a></li>
+                                <li><a href="metraj.html" class="flex items-center gap-2 text-sm text-white/70 font-light hover:text-white hover:text-rose-400 trans"><i class="fas fa-ruler-combined w-5 text-rose-500/60 shrink-0"></i> Metraj Hesaplama</a></li>
+                                <li><a href="https://enkai.onrender.com" target="_blank" rel="noopener" class="flex items-center gap-2 text-sm text-white/70 font-light hover:text-white hover:text-rose-400 trans"><i class="fas fa-robot w-5 text-rose-500/60 shrink-0"></i> EN-KAI Yapay Zekâ</a></li>
+                                <li><a href="hakkimizda.html" class="flex items-center gap-2 text-sm text-white/70 font-light hover:text-white hover:text-rose-400 trans"><i class="fas fa-store w-5 text-rose-500/60 shrink-0"></i> Hakkımızda</a></li>
+                            </ul>
+                        </div>
+
+                        <!-- C. İletişim -->
+                        <div class="md:col-span-4 contact-col">
+                            <h4 class="text-xs font-black uppercase tracking-[0.25em] text-white/90 mb-6">İletişim</h4>
+                            <ul class="space-y-4">
+                                <li class="flex items-start gap-3">
+                                    <div class="w-6 h-6 rounded-lg bg-white/5 flex items-center justify-center shrink-0 text-xs text-rose-400"><i class="fas fa-location-dot"></i></div>
+                                    <div class="text-sm text-white/70 font-light leading-relaxed">
+                                        <span class="block font-semibold text-white text-xs uppercase tracking-wider mb-0.5">Adres</span>
+                                        Güçlükaya Mahallesi Zileliler Caddesi NO:9/A Keçiören / Ankara
+                                    </div>
+                                </li>
+                                <li>
+                                    <a href="tel:05368938558" class="flex items-center gap-3 px-4 py-3 rounded-xl bg-white/5 border border-white/10 text-sm text-white/70 font-light hover:bg-white/10 hover:text-rose-400 trans group w-full justify-between">
+                                        <div class="flex items-center gap-2">
+                                            <div class="w-5 h-5 rounded-lg bg-white/5 flex items-center justify-center shrink-0 text-xs text-rose-400 group-hover:text-rose-400"><i class="fas fa-phone"></i></div>
+                                            <span>Telefon</span>
+                                        </div>
+                                    </a>
+                                </li>
+                                <li>
+                                    <a href="https://wa.me/905368938558" target="_blank" rel="noopener" class="flex items-center gap-3 px-4 py-3 rounded-xl bg-white/5 border border-white/10 text-sm text-white/70 font-light hover:bg-white/10 hover:text-rose-400 trans group w-full justify-between">
+                                        <div class="flex items-center gap-2">
+                                            <div class="w-5 h-5 rounded-lg bg-white/5 flex items-center justify-center shrink-0 text-xs text-rose-400 group-hover:text-rose-400"><i class="fab fa-whatsapp"></i></div>
+                                            <span>WhatsApp</span>
+                                        </div>
+                                    </a>
+                                </li>
+                                <li class="flex items-start gap-3">
+                                    <div class="w-6 h-6 rounded-lg bg-white/5 flex items-center justify-center shrink-0 text-xs text-rose-400"><i class="fab fa-instagram"></i></div>
+                                    <div class="text-sm text-white/70 font-light leading-relaxed">
+                                        <span class="block font-semibold text-white text-xs uppercase tracking-wider mb-0.5">Instagram</span>
+                                        <a href="https://www.instagram.com/enka_kumascilik_a.s/" target="_blank" rel="noopener" class="text-white font-medium hover:text-rose-400 trans">@enka_kumascilik_a.s</a>
+                                    </div>
+                                </li>
+                            </ul>
+                        </div>
                     </div>
-                    <p class="text-white/60 text-sm leading-relaxed mb-6 font-light max-w-sm">
-                        22 yılı aşkın tekstil deneyimiyle yalnızca Ankara Keçiören'deki tek ve yetkili mağazamızda hizmet vermekteyiz. Başka şube veya bayimiz bulunmamaktadır.
-                    </p>
-                    <div class="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-white/5 border border-white/10 text-xs font-semibold text-rose-400">
-                        <i class="fas fa-location-dot"></i>
-                        Yalnızca Ankara Keçiören'deyiz
+
+                    <!-- E. Footer Alt Bilgisi -->
+                    <div class="border-t border-white/10 pt-8 flex flex-col md:flex-row items-center justify-between gap-4 text-[10px] md:text-xs text-white/50 font-light">
+                        <p>© EN-KA KUMAŞ – Tüm hakları saklıdır.</p>
                     </div>
                 </div>
-
-                <!-- 3. Sütun: Hızlı Bağlantılar -->
-                <div class="text-left">
-                    <h4 class="text-xs font-black uppercase tracking-[0.25em] text-white/90 mb-5">Hızlı Bağlantılar</h4>
-                    <ul class="space-y-3 text-sm text-white/65 font-light">
-                        <li><a href="index.html" class="hover:text-rose-400 trans">Ana Sayfa</a></li>
-                        <li><a href="urunler.html" class="hover:text-rose-400 trans">Kumaş Koleksiyonu</a></li>
-                        <li><a href="kalip-koleksiyonu.html" class="hover:text-rose-400 trans">Kalıp Koleksiyonu</a></li>
-                        <li><a href="metraj.html" class="hover:text-rose-400 trans text-rose-400 font-medium">Metraj Hesaplama</a></li>
-                        <li><a href="dailybrief.html" class="hover:text-rose-400 trans">Günlük Özet</a></li>
-                        <li><a href="chatbot-3.html" class="hover:text-rose-400 trans">EN-KAI Asistan</a></li>
-                    </ul>
-                </div>
-
-                <!-- 4. Sütun: Kurumsal & Sayfalar -->
-                <div class="text-left">
-                    <h4 class="text-xs font-black uppercase tracking-[0.25em] text-white/90 mb-5">Kurumsal</h4>
-                    <ul class="space-y-3 text-sm text-white/65 font-light">
-                        <li><a href="hakkimizda.html" class="hover:text-rose-400 trans">Hakkımızda</a></li>
-                        <li><a href="#reviews-section" class="hover:text-rose-400 trans">Müşteri Yorumları</a></li>
-                        <li><a href="#faq-section" class="hover:text-rose-400 trans">Sıkça Sorulan Sorular</a></li>
-                        <li><a href="https://maps.app.goo.gl/QDJ8ei1FDQk6J7mv8" target="_blank" rel="noopener" class="hover:text-rose-400 trans">Yol Tarifi Al</a></li>
-                    </ul>
-                </div>
-
-                <!-- 5. Sütun: Mağaza & Çalışma Saatleri -->
-                <div class="text-left">
-                    <h4 class="text-xs font-black uppercase tracking-[0.25em] text-white/90 mb-5">Mağaza Saatleri</h4>
-                    <ul class="space-y-2.5 text-xs text-white/65 font-light leading-relaxed">
-                        <li class="flex justify-between border-b border-white/5 pb-2">
-                            <span>Pazartesi - Cumartesi:</span>
-                            <span class="text-white font-medium">08:00 - 19:00</span>
-                        </li>
-                        <li class="flex justify-between border-b border-white/5 pb-2">
-                            <span>Pazar:</span>
-                            <span class="text-white font-medium">12:00 - 19:00</span>
-                        </li>
-                        <li class="flex justify-between text-rose-400 pt-1 font-bold">
-                            <span>Çarşamba:</span>
-                            <span>Halk Günü İndirimi</span>
-                        </li>
-                    </ul>
-                </div>
-            </div>
-
-            <!-- Alt Çizgi & Telif -->
-            <div class="pt-8 border-t border-white/10 flex flex-col md:flex-row items-center justify-between gap-4 text-xs text-white/45">
-                <p>© 2026 EN-KA KUMAŞ · Tüm Hakları Saklıdır.</p>
-                <p>
-                    Tasarım ve Altyapı: 
-                    <a href="https://aftortechnologies.github.io/AFTOR/" target="_blank" rel="noopener" class="text-rose-400 hover:underline">AFTOR Teknoloji Girişimi</a>
-                </p>
             </div>
         </div>
     </footer>
@@ -1684,6 +1912,8 @@
             });
         engine();
         setInterval(engine, 1000);
+        rotateWednesdayMessages();
+        setInterval(rotateWednesdayMessages, 4000);
     }
 
     function engine() {
@@ -1714,8 +1944,113 @@
             badge.className = 'neon-sign relative z-10 ' + (isOpen ? 'open' : 'closed');
             statusText.innerText = isOpen ? 'AÇIK' : 'KAPALI';
         }
-        const banner = document.getElementById('halk-gunu-banner');
-        if(d === 3 && banner) banner.classList.remove('hidden');
+        updateHalkGunuCountdown();
+    }
+
+    // ── HALK GÜNÜ GERİ SAYIM SİSTEMİ ──
+    function getNextWednesday00() {
+        const now = nowTurkey();
+        const d = now.getDay();
+        const diff = (3 - d + 7) % 7;
+        const target = new Date(now);
+        target.setDate(now.getDate() + diff);
+        target.setHours(0, 0, 0, 0);
+        return target;
+    }
+
+    let lastCd = { d: -1, h: -1, m: -1, s: -1 };
+
+    function updateHalkGunuCountdown() {
+        const now = nowTurkey();
+        const d = now.getDay();
+        const h = now.getHours();
+
+        const titleEl = document.getElementById('countdown-phase-text');
+        const daysEl = document.getElementById('cd-days');
+        const hoursEl = document.getElementById('cd-hours');
+        const minutesEl = document.getElementById('cd-minutes');
+        const secondsEl = document.getElementById('cd-seconds');
+
+        let target, title;
+
+        if (d === 3 && h < 19) {
+            // Halk Günü aktif: çarşamba 19:00'a kadar
+            target = new Date(now); target.setHours(19, 0, 0, 0);
+            title = 'HALK GÜNÜNÜN BİTİMİNE KALAN SÜRE';
+        } else {
+            // Bir sonraki çarşamba 00:00'a kadar
+            target = getNextWednesday00();
+            if (d === 3 && h >= 19) target.setDate(target.getDate() + 7);
+            title = 'HALK GÜNLERİNİ KAÇIRMA!';
+        }
+
+        if (titleEl) titleEl.textContent = title;
+
+        const subtitleEl = document.getElementById('countdown-subtitle');
+        if (subtitleEl) {
+            subtitleEl.textContent = (d === 3 && h < 19) ? 'HALK GÜNÜNÜN BİTİMİNE KALAN SÜRE' : 'BAŞLAMASINA KALAN SÜRE';
+        }
+
+        let diff = target.getTime() - now.getTime();
+        if (diff < 0) diff = 0;
+
+        const days = Math.floor(diff / 86400000);
+        const hours = Math.floor((diff % 86400000) / 3600000);
+        const minutes = Math.floor((diff % 3600000) / 60000);
+        const seconds = Math.floor((diff % 60000) / 1000);
+
+        const pad = (n) => String(n).padStart(2, '0');
+        const set = (el, val) => { if (el) el.textContent = pad(val); };
+        set(daysEl, days); set(hoursEl, hours); set(minutesEl, minutes); set(secondsEl, seconds);
+
+        // Sadece değeri değişen rakama hafif tıklama animasyonu (göz yormamalı)
+        const keys = ['d','h','m','s'];
+        const vals = [days, hours, minutes, seconds];
+        const els = [daysEl, hoursEl, minutesEl, secondsEl];
+        vals.forEach((v, i) => {
+            const el = els[i];
+            if (!el) return;
+            if (v !== lastCd[keys[i]]) {
+                el.classList.remove('tick');
+                void el.offsetWidth;
+                el.classList.add('tick');
+            }
+            lastCd[keys[i]] = v;
+        });
+    }
+
+    // ── ÇARŞAMBA GÜNÜ DINAMİK MESAJLAR (SON ÇAĞRI ANİMASYONU) ──
+    const WEDNESDAY_MESSAGES = [
+        'SON ÇAĞRI!',
+        'HALK GÜNÜNÜ KAÇIRMA!',
+        'SON SAATLER!',
+        'HALK GÜNÜ 19.00\'DA SONA ERİYOR!'
+    ];
+    let wednesdayMsgIndex = 0;
+
+    function rotateWednesdayMessages() {
+        const now = nowTurkey();
+        const d = now.getDay();
+        const h = now.getHours();
+        const msgEl = document.getElementById('campaign-message');
+        if (!msgEl) return;
+
+        if (d !== 3) {
+            msgEl.textContent = 'HALK GÜNLERİNİ KAÇIRMA!';
+            msgEl.classList.remove('son-cagri');
+            return;
+        }
+
+        // 19:00'ye yaklaşırken (18:00'dan itibaren) SON ÇAĞRI daha belirgin
+        if (h >= 18) {
+            msgEl.textContent = 'SON ÇAĞRI!';
+            msgEl.classList.add('son-cagri');
+            return;
+        }
+
+        msgEl.textContent = WEDNESDAY_MESSAGES[wednesdayMsgIndex % WEDNESDAY_MESSAGES.length];
+        msgEl.classList.toggle('son-cagri', WEDNESDAY_MESSAGES[wednesdayMsgIndex % WEDNESDAY_MESSAGES.length] === 'SON ÇAĞRI!');
+        wednesdayMsgIndex++;
     }
 
     function toggleDarkMode() {
