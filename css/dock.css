@@ -1,359 +1,112 @@
-/* EN-KA Glass Dock — Loading Spinner Overlay */
-body {
-    padding-bottom: 110px !important;
+/* EN-KA Dock — 6 öğeli koyu hap + EN-KAI orb karakteri + ilk ziyaret rehberi.
+   Hafif blur yalnızca dock hapındadır; paneller düz ve soliddir. */
+:root{
+  --orb-1:#2B6CB0; --orb-2:#1E40AF; --orb-3:#BFDBFE; --orb-glow:rgba(43,108,240,.20);
 }
-
-.enka-dock-wrapper {
-    position: fixed;
-    bottom: 16px;
-    left: 50%;
-    transform: translateX(-50%);
-    z-index: 9999;
-    width: calc(100% - 24px);
-    max-width: 420px;
-    pointer-events: none;
+html[data-theme="dark"]{
+  --orb-1:#7C3AED; --orb-2:#5B21B6; --orb-3:#DDD6FE; --orb-glow:rgba(124,58,237,.30);
 }
-
-.enka-dock-wrapper * {
-    pointer-events: auto;
+.dock-wrap{
+  --d-bg:rgba(255,255,255,.86); --d-line:#E0D9C6; --d-text:#17171A; --d-muted:#71717A; --d-spot:rgba(23,23,26,.08);
+  --d-panel:var(--surface,#FFFFFF); --d-panel-line:var(--line,#DDD6C8);
+  --d-panel-text:var(--ink,#17171A); --d-panel-muted:var(--muted,#6F6F78);
+  --d-accent:var(--accent,#BC1B30);
+  position:fixed;left:0;right:0;bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:1000;
+  display:flex;flex-direction:column;align-items:center;gap:10px;pointer-events:none;padding:0 12px;
 }
-
-.enka-dock-row {
-    display: flex;
-    align-items: center;
-    gap: 10px;
+html[data-theme="dark"] .dock-wrap{--d-bg:rgba(32,32,38,.90);--d-line:rgba(247,246,242,.14);--d-text:#F7F6F2;--d-muted:#A7A7AE;--d-spot:rgba(247,246,242,.16)}
+.dock-wrap>*{pointer-events:auto}
+.dock{
+  display:flex;align-items:stretch;gap:2px;border:1px solid var(--d-line);border-radius:999px;padding:6px;
+  background:var(--d-bg);backdrop-filter:blur(14px) saturate(1.5);-webkit-backdrop-filter:blur(14px) saturate(1.5);
+  box-shadow:0 16px 40px rgba(18,18,21,.18);max-width:100%;transition:background-color .45s ease,border-color .45s ease,color .45s ease,box-shadow .45s ease;
 }
-
-.enka-dock-pill {
-    flex: 1;
-    position: relative;
-    background: rgba(255, 255, 255, 0.78);
-    backdrop-filter: blur(30px) saturate(200%);
-    -webkit-backdrop-filter: blur(30px) saturate(200%);
-    border: 1px solid rgba(255, 255, 255, 0.9);
-    border-radius: 9999px;
-    padding: 6px 4px;
-    box-shadow:
-        0 1px 0 rgba(255, 255, 255, 0.95) inset,
-        0 8px 32px rgba(0, 0, 0, 0.08);
-    overflow: hidden;
+.dock a,.dock button.dock-contact{
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
+  flex:1 1 0;min-width:0;padding:10px 6px 9px;border-radius:999px;color:var(--d-muted);text-decoration:none;
+  font-size:.66rem;font-weight:700;letter-spacing:.02em;transition:color .45s ease,background-color .45s ease,opacity .3s;
 }
+.dock a svg.dock-ico,.dock button.dock-contact svg{width:20px;height:20px}
+.dock a:hover,.dock button.dock-contact:hover{color:var(--d-text)}
+.dock a[aria-current="page"]{color:var(--d-text);background:var(--d-spot)}
+/* EN-KAI öğesi: orb + yazı */
+html[data-theme="dark"] .dock{box-shadow:0 16px 40px rgba(0,0,0,.45)}
+.enkai-orb-svg{display:block;width:30px;height:30px;flex:none}
+.enkai-eyes{transition:transform .55s cubic-bezier(.22,.8,.32,1)}
+.enkai-eye{transform-box:fill-box;transform-origin:center;animation:enkaiBlink 5.4s infinite}
+@keyframes enkaiBlink{0%,91%,100%{transform:scaleY(1)}94%{transform:scaleY(.08)}97.5%{transform:scaleY(1)}}
 
-.dark .enka-dock-pill {
-    background: rgba(18, 10, 14, 0.88);
-    border-color: rgba(255, 255, 255, 0.1);
-    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.45);
+/* ── İletişim paneli (BİZE ULAŞIN) ── */
+.dock-panel{background:var(--d-panel);color:var(--d-panel-text);border:1px solid var(--d-panel-line);border-radius:22px;box-shadow:0 24px 56px rgba(18,18,21,.26);width:min(400px,100%);padding:22px;max-height:min(70svh,560px);overflow:auto;opacity:0;transform:translateY(10px);pointer-events:none;transition:opacity .25s cubic-bezier(.22,.8,.32,1),transform .25s cubic-bezier(.22,.8,.32,1),background-color .45s ease,color .45s ease,border-color .45s ease}
+.dock-panel.open{opacity:1;transform:none;pointer-events:auto}
+.dock-panel[hidden]{display:none}
+.dp-head{display:flex;align-items:flex-start;justify-content:space-between;gap:14px}
+.dp-head h2{font-size:1.15rem;letter-spacing:-.01em}
+.dp-head p{font-size:.85rem;color:var(--d-panel-muted);margin-top:3px}
+.dp-close{flex:none;width:36px;height:36px;border-radius:50%;border:1px solid var(--d-panel-line);display:inline-flex;align-items:center;justify-content:center}
+.dp-close:hover{border-color:var(--d-panel-text)}
+.dp-close svg{width:15px;height:15px}
+.contact-rows{display:grid;gap:8px;margin-top:14px}
+.contact-rows a{display:flex;align-items:center;gap:13px;padding:14px 16px;border:1px solid var(--d-panel-line);border-radius:14px;text-decoration:none;font-weight:700;font-size:.95rem;color:var(--d-panel-text)}
+.contact-rows a:hover{border-color:var(--d-panel-text)}
+.contact-rows a span{display:block;font-size:.78rem;font-weight:500;color:var(--d-panel-muted)}
+.contact-rows svg{width:21px;height:21px;flex:none;color:var(--d-accent)}
+
+/* ── İlk ziyaret rehberi (tour) ── */
+#tourOverlay{position:fixed;inset:0;z-index:900;background:rgba(15,15,18,.52);opacity:0;transition:opacity .35s ease}
+#tourOverlay.open{opacity:1}
+#tourOverlay[hidden]{display:none}
+body.touring .dock>*{opacity:.5;pointer-events:none}
+body.touring .dock>.tour-spot{opacity:1;background:var(--d-spot);box-shadow:0 0 0 2px var(--accent,#BC1B30)}
+#tourOrb{position:fixed;left:0;top:0;width:96px;height:96px;z-index:1700;pointer-events:none;transition:transform .7s cubic-bezier(.22,.8,.32,1),opacity .3s ease;will-change:transform}
+#tourOrb .enkai-orb-svg{width:96px;height:96px}
+#tourOrb[hidden]{display:none}
+#tourCard{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(104px + env(safe-area-inset-bottom,0px));z-index:1600;width:min(430px,calc(100% - 24px));max-height:calc(100svh - 220px);overflow:auto;background:var(--surface,#FFFFFF);color:var(--ink,#17171A);border:1px solid var(--line,#DDD6C8);border-radius:22px;box-shadow:0 24px 56px rgba(18,18,21,.30);padding:20px 22px 18px;opacity:0;transition:opacity .3s ease,background-color .45s ease,color .45s ease,border-color .45s ease}
+#tourCard.open{opacity:1}
+#tourCard[hidden]{display:none}
+.tour-top{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:8px}
+.tour-skip{font-size:.82rem;font-weight:700;color:var(--muted,#6F6F78);text-decoration:underline;text-underline-offset:3px;padding:4px 2px}
+.tour-skip:hover{color:var(--accent,#BC1B30)}
+.tour-count{font-size:.75rem;font-weight:600;color:var(--muted,#6F6F78);font-variant-numeric:tabular-nums}
+#tourCard h2{font-size:1.28rem;letter-spacing:-.01em;margin-bottom:8px}
+#tourCard .tour-text{font-size:.96rem;line-height:1.6;color:var(--ink-2,#3E3E45)}
+#tourCard .tour-text p+p{margin-top:10px}
+.tour-lens{margin-top:12px;font-size:.88rem}
+.tour-actions{display:flex;gap:10px;margin-top:18px}
+.tour-actions .btn{flex:1;justify-content:center}
+#enkaiBubble{position:fixed;z-index:1600;background:var(--surface,#FFFFFF);color:var(--ink,#17171A);border:1px solid var(--line,#DDD6C8);border-radius:999px;padding:8px 16px;font-size:.85rem;font-weight:700;box-shadow:0 10px 28px rgba(18,18,21,.22);opacity:0;transform:translateY(6px);transition:opacity .3s ease,transform .3s ease;pointer-events:none}
+#enkaiBubble.show{opacity:1;transform:none}
+#enkaiBubble[hidden]{display:none}
+
+@media (max-width:560px){
+  .dock a,.dock button.dock-contact{min-width:0;flex:1;padding:9px 5px 8px;font-size:.57rem}
+  .enkai-orb-svg{width:26px;height:26px}
+  #tourOrb,#tourOrb .enkai-orb-svg{width:76px;height:76px}
+  #tourCard{bottom:calc(96px + env(safe-area-inset-bottom,0px));padding:18px}
 }
-
-.enka-dock-items {
-    position: relative;
-    display: flex;
-    justify-content: space-around;
-    align-items: stretch;
-    z-index: 2;
-    min-height: 52px;
+@media (prefers-reduced-motion:reduce){
+  .enkai-eye{animation:none}
+  .enkai-eyes{transition:none}
+  #tourOrb{transition:none}
+  #tourCard,#tourOverlay,.dock-panel{transition:none}
 }
+html[data-motion="reduced"] .enkai-eye{animation:none}
+html[data-motion="reduced"] #tourOrb{transition:none}
+html[data-motion="reduced"] .enkai-eyes{transition:none}
 
-/* Pill indicator */
-.enka-dock-indicator {
-    position: absolute;
-    top: 5px;
-    bottom: 5px;
-    left: 0;
-    width: 64px;
-    border-radius: 18px;
-    background: rgba(0, 0, 0, 0.07);
-    z-index: 1;
-    touch-action: none;
-    cursor: grab;
-    will-change: left, width;
-    transition:
-        left 0.55s cubic-bezier(0.25, 0.9, 0.35, 1),
-        width 0.55s cubic-bezier(0.25, 0.9, 0.35, 1);
-}
-
-.dark .enka-dock-indicator {
-    background: rgba(255, 255, 255, 0.11);
-}
-
-.enka-dock-indicator.is-dragging {
-    cursor: grabbing;
-    transition: none;
-}
-
-.enka-dock-indicator.is-snapping {
-    transition:
-        left 0.6s cubic-bezier(0.22, 1.05, 0.36, 1),
-        width 0.6s cubic-bezier(0.22, 1.05, 0.36, 1);
-}
-
-.enka-dock-indicator.edge-hit {
-    opacity: 0.85;
-}
-
-.enka-dock-item {
-    flex: 1;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 2px;
-    padding: 4px 2px;
-    border: none;
-    background: transparent;
-    cursor: pointer;
-    position: relative;
-    z-index: 3;
-    -webkit-tap-highlight-color: transparent;
-}
-
-.enka-dock-item-icon {
-    width: 28px;
-    height: 28px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    color: #374151;
-    font-size: 16px;
-    transition: color 0.25s ease;
-}
-
-.dark .enka-dock-item-icon { color: #d1d5db; }
-
-.enka-dock-item-label {
-    font-family: 'Plus Jakarta Sans', -apple-system, sans-serif;
-    font-size: 7px;
-    font-weight: 800;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
-    color: #6b7280;
-    transition: color 0.25s ease;
-    line-height: 1;
-}
-
-.dark .enka-dock-item-label { color: #9ca3af; }
-
-.enka-dock-item.active .enka-dock-item-icon { color: #111827; }
-.enka-dock-item.active .enka-dock-item-label { color: #111827; }
-.dark .enka-dock-item.active .enka-dock-item-icon,
-.dark .enka-dock-item.active .enka-dock-item-label { color: #f9fafb; }
-
-.enka-dock-enkai {
-    flex-shrink: 0;
-    width: 58px;
-    height: 58px;
-    border-radius: 50%;
-    background: #111111;
-    border: none;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    cursor: pointer;
-    box-shadow: 0 6px 24px rgba(0, 0, 0, 0.25);
-    transition: transform 0.3s cubic-bezier(0.34, 1.4, 0.64, 1), box-shadow 0.3s ease;
-    -webkit-tap-highlight-color: transparent;
-}
-
-.enka-dock-enkai:hover {
-    transform: scale(1.06);
-    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.35);
-}
-
-.enka-dock-enkai:active { transform: scale(0.96); }
-.enka-dock-enkai svg { width: 26px; height: 26px; }
-
-/* Loading Spinner */
-.enka-loading-spinner {
-    position: fixed;
-    inset: 0;
-    z-index: 9998;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    background: rgba(0, 0, 0, 0.4);
-    backdrop-filter: blur(2px);
-    -webkit-backdrop-filter: blur(2px);
-    pointer-events: auto;
-    opacity: 0;
-    visibility: hidden;
-    transition: opacity 0.3s ease, visibility 0.3s ease;
-}
-
-.enka-loading-spinner.open {
-    opacity: 1;
-    visibility: visible;
-    pointer-events: auto;
-}
-
-.enka-spinner-bg {
-    position: relative;
-    width: 120px;
-    height: 120px;
-    border-radius: 20px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
-    animation: enka-spinner-float 6s ease-in-out infinite;
-}
-
-@keyframes enka-spinner-float {
-    0%, 100% { transform: translateY(0); }
-    50% { transform: translateY(-20px); }
-}
-
-.enka-spinner-loader {
-    position: absolute;
-    width: 48px;
-    height: 48px;
-    border: 4px solid currentColor;
-    border-top-color: transparent;
-    border-radius: 50%;
-    animation: enka-spinner-rotate 0.8s linear infinite;
-}
-
-@keyframes enka-spinner-rotate {
-    to { transform: rotate(360deg); }
-}
-
-/* Reduce motion */
-@media (prefers-reduced-motion: reduce) {
-    .enka-spinner-loader { animation: none; }
-    .enka-spinner-bg { animation: none; }
-}
-
-/* Contact Overlay */
-.enka-contact-overlay {
-    position: fixed;
-    inset: 0;
-    z-index: 10000;
-    background: rgba(0, 0, 0, 0);
-    backdrop-filter: blur(0px);
-    -webkit-backdrop-filter: blur(0px);
-    pointer-events: none;
-    opacity: 0;
-    visibility: hidden;
-    transition: opacity 0.4s ease, backdrop-filter 0.4s ease, visibility 0.4s;
-}
-
-.enka-contact-overlay.open {
-    opacity: 1;
-    visibility: visible;
-    pointer-events: auto;
-    background: rgba(0, 0, 0, 0.65);
-    backdrop-filter: blur(8px);
-    -webkit-backdrop-filter: blur(8px);
-}
-
-.enka-contact-title {
-    position: fixed;
-    top: 0;
-    left: 0;
-    right: 0;
-    padding: 56px 24px 20px;
-    text-align: center;
-    font-family: 'Plus Jakarta Sans', sans-serif;
-    font-size: 1.25rem;
-    font-weight: 800;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
-    color: #ffffff;
-    z-index: 10001;
-    opacity: 0;
-    transform: translateY(-20px);
-    transition: opacity 0.4s ease 0.1s, transform 0.4s cubic-bezier(0.34, 1.2, 0.64, 1) 0.1s;
-}
-
-.enka-contact-overlay.open .enka-contact-title {
-    opacity: 1;
-    transform: translateY(0);
-}
-
-.enka-contact-close {
-    position: fixed;
-    top: 20px;
-    right: 20px;
-    width: 44px;
-    height: 44px;
-    border-radius: 50%;
-    background: rgba(255, 255, 255, 0.15);
-    border: 1px solid rgba(255, 255, 255, 0.25);
-    color: white;
-    font-size: 18px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    cursor: pointer;
-    z-index: 10002;
-    opacity: 0;
-    transform: scale(0.8);
-    transition: opacity 0.3s ease 0.15s, transform 0.3s cubic-bezier(0.34, 1.4, 0.64, 1) 0.15s, background 0.2s;
-}
-
-.enka-contact-overlay.open .enka-contact-close {
-    opacity: 1;
-    transform: scale(1);
-}
-
-.enka-contact-close:hover { background: rgba(255, 255, 255, 0.25); }
-
-.enka-contact-actions {
-    position: fixed;
-    bottom: 90px;
-    right: 20px;
-    display: flex;
-    flex-direction: column;
-    align-items: flex-end;
-    gap: 12px;
-    z-index: 10001;
-}
-
-.enka-contact-action {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    padding: 14px 22px;
-    border-radius: 9999px;
-    font-family: 'Plus Jakarta Sans', sans-serif;
-    font-size: 13px;
-    font-weight: 700;
-    color: white;
-    text-decoration: none;
-    box-shadow: 0 8px 28px rgba(0, 0, 0, 0.25);
-    opacity: 0;
-    transform: translateX(40px) scale(0.9);
-    transition:
-        opacity 0.4s cubic-bezier(0.34, 1.2, 0.64, 1),
-        transform 0.4s cubic-bezier(0.34, 1.2, 0.64, 1),
-        box-shadow 0.2s ease;
-}
-
-.enka-contact-overlay.open .enka-contact-action {
-    opacity: 1;
-    transform: translateX(0) scale(1);
-}
-
-.enka-contact-overlay.open .enka-contact-action:nth-child(1) { transition-delay: 0.12s; }
-.enka-contact-overlay.open .enka-contact-action:nth-child(2) { transition-delay: 0.2s; }
-.enka-contact-overlay.open .enka-contact-action:nth-child(3) { transition-delay: 0.28s; }
-.enka-contact-overlay.open .enka-contact-action:nth-child(4) { transition-delay: 0.36s; }
-
-.enka-contact-action:hover {
-    transform: translateX(-4px) scale(1.03);
-    box-shadow: 0 12px 36px rgba(0, 0, 0, 0.3);
-}
-
-.enka-contact-action i { font-size: 18px; }
-.enka-contact-action.wa { background: #25D366; }
-.enka-contact-action.ig { background: linear-gradient(135deg, #f58529, #dd2a7b, #8134af); }
-.enka-contact-action.map { background: #4285F4; }
-.enka-contact-action.phone { background: rgba(255, 255, 255, 0.95); color: #1a2332; }
-
-#spa-content { transition: opacity 0.25s ease; }
-#spa-content.spa-loading { opacity: 0.4; pointer-events: none; }
-
-@media (max-width: 380px) {
-    .enka-dock-item-label { font-size: 6px; }
-    .enka-dock-indicator { border-radius: 16px; }
-    .enka-dock-enkai { width: 52px; height: 52px; }
+/* EN-KAI bagimsiz yuvarlak buton (dock'un hemen yaninda) */
+.dock-row{display:flex;align-items:center;gap:12px;width:min(660px,100%);justify-content:center}
+.dock-row .dock{flex:1 1 auto;min-width:0;max-width:460px}
+.enkai-float{flex:none;width:58px;height:58px;background:transparent;border:1px solid transparent;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;box-shadow:none;text-decoration:none;transition:transform .25s ease,background-color .45s ease,color .45s ease,border-color .45s ease,box-shadow .45s ease,opacity .3s}
+.enkai-float:hover{transform:translateY(-2px) scale(1.06)}
+.enkai-float[aria-current="page"]{box-shadow:0 0 0 2px var(--accent,#BC1B30)}
+.enkai-float .enkai-orb-svg{width:54px;height:54px}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+body.touring .enkai-float{opacity:.55}
+body.touring .enkai-float.tour-spot{opacity:1;box-shadow:0 0 0 2px var(--accent,#BC1B30)}
+body.touring .enkai-float .enkai-orb-svg{opacity:0}
+@media (max-width:560px){
+  .enkai-float{width:52px;height:52px}
+  .enkai-float .enkai-orb-svg{width:48px;height:48px}
+  .dock-row{gap:10px}
 }
