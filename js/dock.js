@@ -1,564 +1,498 @@
-/**
- * EN-KA Glass Dock — SPA Router + Loading Spinner
- * Fixed: slider timer stacking, second-visit content loss, page cleanup
- */
+/* EN-KA ortak sistem: merkezi tema + 6 öğeli dock + EN-KAI orb + ilk ziyaret rehberi.
+   Tema yalnızca header'daki butondan değişir. Dock'ta ayar yoktur.
+   EN-KAI butonu (rehber tamamlandıysa) doğrudan chatbot.html açar. */
 (function () {
-    'use strict';
+  'use strict';
 
-    const ROUTES = {
-        home: 'index.html',
-        urunler: 'urunler.html',
-        kalip: 'kalip-koleksiyonu.html'
-    };
+  var PREFS_KEY = 'enka-prefs-v2';
+  var TOUR_KEY = 'enka_site_onboarding_completed_v1';
 
-    /* ── Global page cleanup registry ── */
-    window._pageCleanupFns = window._pageCleanupFns || [];
-    function registerCleanup(fn) {
-        if (typeof fn === 'function') {
-            window._pageCleanupFns.push(fn);
-        }
+  /* ── Tercihler / tema ── */
+  function loadPrefs() {
+    try { return JSON.parse(localStorage.getItem(PREFS_KEY) || '{}') || {}; }
+    catch (e) { return {}; }
+  }
+  var prefs = loadPrefs();
+  function savePrefs() { try { localStorage.setItem(PREFS_KEY, JSON.stringify(prefs)); } catch (e) {} }
+  function resolvedTheme() {
+    if (prefs.theme === 'light' || prefs.theme === 'dark') return prefs.theme;
+    var legacy = null;
+    try { legacy = localStorage.getItem('enka-theme'); } catch (e) {}
+    if (legacy === 'light' || legacy === 'dark') return legacy;
+    var h = new Date().getHours();
+    return (h >= 19 || h < 7) ? 'dark' : 'light';
+  }
+  function applyTheme() {
+    var t = resolvedTheme();
+    var el = document.documentElement;
+    el.dataset.theme = t;
+    el.classList.toggle('dark', t === 'dark');
+    el.classList.toggle('light', t !== 'dark');
+    try {
+      localStorage.setItem('enka-theme', t);
+      localStorage.setItem('enkalens-theme', t);
+      localStorage.setItem('dailyBriefMode', t);
+      localStorage.setItem('manualTheme', t);
+    } catch (e) {}
+    var meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute('content', t === 'dark' ? '#18181B' : '#F7F6F2');
+    return t;
+  }
+  function reducedMotion() {
+    return (prefs.reduceMotion === true) ||
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches ||
+      document.documentElement.dataset.motion === 'reduced';
+  }
+  function applyMotion() {
+    document.documentElement.dataset.motion = reducedMotion() ? 'reduced' : 'ok';
+    if (reducedMotion()) {
+      document.querySelectorAll('video[autoplay]').forEach(function (v) { try { v.pause(); } catch (e) {} });
     }
-
-    function destroyCurrentPage() {
-        /* Clear all registered cleanup functions */
-        if (window._pageCleanupFns && window._pageCleanupFns.length) {
-            window._pageCleanupFns.forEach(function (fn) {
-                try { fn(); } catch (e) { console.warn('[EN-KA cleanup]', e); }
-            });
-            window._pageCleanupFns = [];
-        }
-        /* Also clear any remaining intervals as safety net */
-        if (window.sliderInterval) {
-            clearInterval(window.sliderInterval);
-            window.sliderInterval = null;
-        }
+  }
+  window.EnkaTheme = {
+    get: resolvedTheme,
+    toggle: function () {
+      prefs.theme = resolvedTheme() === 'dark' ? 'light' : 'dark';
+      savePrefs(); applyTheme();
     }
+  };
 
-    window.destroyCurrentPage = destroyCurrentPage;
-    window.registerCleanup = registerCleanup;
+  /* ── İkonlar ── */
+  var ICON = {
+    home: '<svg class="dock-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/></svg>',
+    layers: '<svg class="dock-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 9 5-9 5-9-5 9-5Z"/><path d="m3 13 9 5 9-5"/></svg>',
+    ruler: '<svg class="dock-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17 17 3l4 4L7 21l-4-4Z"/><path d="m8 16 1.5 1.5M11 13l1.5 1.5M14 10l1.5 1.5"/></svg>',
+    chat: '<svg class="dock-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.5 8.5 0 0 1-12.4 7.5L3 21l2-5.6A8.5 8.5 0 1 1 21 11.5Z"/></svg>',
+    calc: '<svg class="dock-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8.5 7.5h7M8.5 12h.01M12 12h.01M15.5 12h.01M8.5 15.5h.01M12 15.5h.01M15.5 15.5h.01"/></svg>',
+    close: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 5l14 14M19 5 5 19"/></svg>',
+    phone: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.13.96.36 1.9.7 2.8a2 2 0 0 1-.45 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.45c.9.34 1.84.57 2.8.7A2 2 0 0 1 22 16.9Z"/></svg>',
+    pin: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>',
+    insta: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><path d="M17.2 6.8h.01"/></svg>'
+  };
+  function orbSVG() {
+    return '<svg class="enkai-orb-svg" viewBox="0 0 48 48" aria-hidden="true" focusable="false">' +
+      '<circle cx="24" cy="24" r="22.5" fill="var(--orb-glow)"/>' +
+      '<circle cx="24" cy="24" r="19" fill="url(#enkaiOrbGrad)"/>' +
+      '<g class="enkai-eyes">' +
+        '<rect class="enkai-eye" x="15.5" y="19" width="5" height="9.5" rx="2.5" fill="#FFFFFF"/>' +
+        '<rect class="enkai-eye" x="27.5" y="19" width="5" height="9.5" rx="2.5" fill="#FFFFFF"/>' +
+      '</g></svg>';
+  }
+  var page = (window.location.pathname.split('/').pop() || 'index.html');
+  function routeOf(f) {
+    if (!f || f === 'index.html' || f === 'index-7.html') return 'home';
+    if (f.indexOf('urunler') === 0) return 'urunler';
+    if (f.indexOf('kalip') === 0) return 'kalip';
+    if (f.indexOf('metraj') === 0) return 'metraj';
+    if (f.indexOf('chatbot') === 0) return 'enkai';
+    return '';
+  }
 
-    /* ── Loading Spinner ── */
-    let spinnerEl = null;
+  /* ── Dock ── */
+  var dockWrap = null, enkaiBtn = null;
+  function buildDock() {
+    if (document.getElementById('enkaDockWrap')) { dockWrap = document.getElementById('enkaDockWrap'); return; }
+    var defs = document.createElement('div');
+    defs.setAttribute('aria-hidden', 'true');
+    defs.innerHTML = '<svg width="0" height="0" style="position:absolute" focusable="false"><defs>' +
+      '<radialGradient id="enkaiOrbGrad" cx="35%" cy="28%" r="85%">' +
+      '<stop offset="0%" stop-color="var(--orb-3)"/><stop offset="48%" stop-color="var(--orb-1)"/><stop offset="100%" stop-color="var(--orb-2)"/>' +
+      '</radialGradient></defs></svg>';
+    document.body.appendChild(defs);
 
-    function createLoadingSpinner() {
-        if (document.getElementById('enka-loading-spinner')) {
-            spinnerEl = document.getElementById('enka-loading-spinner');
-            return;
-        }
-        const spinner = document.createElement('div');
-        spinner.id = 'enka-loading-spinner';
-        spinner.innerHTML =
-            '<div class="enka-spinner-bg">' +
-                '<div class="enka-spinner-loader"></div>' +
-            '</div>';
-        document.body.appendChild(spinner);
-        spinnerEl = spinner;
+    var wrap = document.createElement('div');
+    wrap.className = 'dock-wrap';
+    wrap.id = 'enkaDockWrap';
+    wrap.innerHTML =
+      '<section class="dock-panel" id="contactPanel" aria-label="Bize ulaşın" hidden>' +
+        '<div class="dp-head"><div><h2>Bize ulaşın</h2><p>Güçlükaya Mah. Zileliler Cad. NO:9/A Keçiören / Ankara</p></div>' +
+        '<button class="dp-close" type="button" data-close aria-label="Kapat">' + ICON.close + '</button></div>' +
+        '<div class="contact-rows">' +
+          '<a href="https://wa.me/905368938558" target="_blank" rel="noopener">' + ICON.chat + '<div>WhatsApp<span>+90 536 893 85 58</span></div></a>' +
+          '<a href="tel:+905368938558">' + ICON.phone + '<div>Hemen ara<span>+90 536 893 85 58</span></div></a>' +
+          '<a href="https://www.instagram.com/enka_kumascilik_a.s/" target="_blank" rel="noopener">' + ICON.insta + '<div>Instagram<span>@enka_kumascilik_a.s</span></div></a>' +
+          '<a href="https://maps.app.goo.gl/QDJ8ei1FDQk6J7mv8" target="_blank" rel="noopener">' + ICON.pin + '<div>Yol tarifi<span>Google Haritalar’da aç</span></div></a>' +
+        '</div>' +
+      '</section>' +
+      '<div class="dock-row">' +
+      '<nav class="dock" aria-label="Hızlı gezinme">' +
+        '<a href="index.html" data-route="home" data-tour="home">' + ICON.home + '<span>Ana Menü</span>' + '</a>' +
+        '<a href="urunler.html" data-route="urunler" data-tour="urunler">' + ICON.layers + '<span>Ürünler</span>' + '</a>' +
+        '<a href="kalip-koleksiyonu.html" data-route="kalip" data-tour="kalip">' + ICON.ruler + '<span>Kalıplar</span>' + '</a>' +
+        '<button type="button" class="dock-contact" id="dockContactBtn" data-tour="contact" aria-expanded="false" aria-controls="contactPanel">' + ICON.chat + '<span>Bize Ulaşın</span>' + '</button>' +
+        '<a href="metraj.html" data-route="metraj" data-tour="metraj">' + ICON.calc + '<span>Metraj</span>' + '</a>' +
+      '</nav>' +
+      '<a href="chatbot.html" class="enkai-float" id="dockEnkaiBtn" data-route="enkai" data-tour="enkai" aria-label="EN-KAI’ye danış" title="EN-KAI">' + orbSVG() + '<span class="sr-only">EN-KAI</span></a>' +
+      '</div>';
+    document.body.appendChild(wrap);
+    dockWrap = wrap;
+    enkaiBtn = wrap.querySelector('#dockEnkaiBtn');
+
+    var route = routeOf(page);
+    wrap.querySelectorAll('a[data-route]').forEach(function (a) {
+      if (a.getAttribute('data-route') === route) a.setAttribute('aria-current', 'page');
+    });
+    document.querySelectorAll('.main-nav a, .mobile-nav a').forEach(function (a) {
+      if (route && routeOf((a.getAttribute('href') || '').split('/').pop()) === route) a.setAttribute('aria-current', 'page');
+    });
+
+    var panel = wrap.querySelector('#contactPanel');
+    var contactBtn = wrap.querySelector('#dockContactBtn');
+    function setContact(open) {
+      panel.hidden = !open;
+      contactBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+      if (open) requestAnimationFrame(function () { panel.classList.add('open'); });
+      else panel.classList.remove('open');
     }
+    contactBtn.addEventListener('click', function () { setContact(panel.hidden); });
+    wrap.querySelector('[data-close]').addEventListener('click', function () { setContact(false); });
+    document.addEventListener('click', function (e) {
+      if (!panel.hidden && !wrap.contains(e.target)) setContact(false);
+    });
+    window.addEventListener('enka:open-contact', function () { setContact(true); });
+    window.EnkaDock = { openContact: function () { setContact(true); } };
 
-    function showSpinner() {
-        if (spinnerEl) spinnerEl.classList.add('open');
+    initEyes();
+  }
+
+  /* ── Göz bakışları (aralıklı, zarif) ── */
+  var eyeTimer = null;
+  function initEyes() {
+    if (reducedMotion() || eyeTimer) return;
+    var spots = [[0, 0], [1.5, 0.3], [-1.5, 0.3], [0.4, -0.9], [0, 1.1], [1.2, -0.5]];
+    function look() {
+      var s = spots[Math.floor(Math.random() * spots.length)];
+      document.querySelectorAll('.enkai-eyes').forEach(function (g) {
+        g.setAttribute('transform', 'translate(' + s[0] + ' ' + s[1] + ')');
+      });
+      eyeTimer = setTimeout(look, 2400 + Math.random() * 2200);
     }
+    eyeTimer = setTimeout(look, 1800);
+  }
 
-    function hideSpinner() {
-        if (spinnerEl) spinnerEl.classList.remove('open');
+  /* ── Header ── */
+  var TIPS = [
+    { t: 'Metraj hesapla', h: 'metraj.html' },
+    { t: 'Yol tarifi al', h: 'https://maps.app.goo.gl/QDJ8ei1FDQk6J7mv8', ext: true },
+    { t: 'Hava durumuna bak', h: 'dailybrief.html' },
+    { t: 'Kalıp Koleksiyonu’nu keşfet', h: 'kalip-koleksiyonu.html' },
+    { t: 'Ürünleri incele', h: 'urunler.html' },
+    { t: 'EN-KAI’ye danış', h: 'chatbot.html' }
+  ];
+  function initHeader() {
+    var header = document.getElementById('siteHeader');
+    var themeBtn = document.getElementById('themeToggle');
+    var menuBtn = document.getElementById('menuBtn');
+    if (themeBtn && header) {
+      themeBtn.addEventListener('click', function () { window.EnkaTheme.toggle(); });
+    }
+    if (menuBtn && header) {
+      menuBtn.addEventListener('click', function () {
+        var open = header.classList.toggle('menu-open');
+        menuBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+      });
+    }
+    /* Header yuksekligi sabittir: scroll'da boyut degisimi yok (titreme/sicrama onlenir) */
+    var tip = document.getElementById('headerTip');
+    var isHomePage = (!page || page === 'index.html' || page === 'index-7.html');
+    if (tip && !isHomePage) { tip.remove(); tip = null; }
+    if (tip) {
+      var tipText = tip.querySelector('span');
+      var route = routeOf(page);
+      var startOrder = { kalip: 4, urunler: 3, metraj: 0, home: 1, enkai: 5 };
+      var idx = (startOrder[route] != null ? startOrder[route] : 0);
+      var tipTimer = null, tipBusy = false;
+      function showTip(i) {
+        var item = TIPS[i % TIPS.length];
+        tip.href = item.h;
+        if (item.ext) { tip.target = '_blank'; tip.rel = 'noopener'; }
+        else { tip.removeAttribute('target'); tip.removeAttribute('rel'); }
+        if (tipText) tipText.textContent = item.t;
+        tip.setAttribute('aria-label', item.t);
+      }
+      function advanceTip() {
+        if (tipBusy) return;
+        tipBusy = true;
+        tip.classList.add('fade');
         setTimeout(function () {
-            if (spinnerEl) spinnerEl.style.display = 'none';
-        }, 300);
+          idx = (idx + 1) % TIPS.length;
+          showTip(idx);
+          tip.classList.remove('fade');
+          tipBusy = false;
+        }, reducedMotion() ? 0 : 340);
+      }
+      showTip(idx);
+      window.EnkaTip = { next: advanceTip, index: function () { return idx; }, all: TIPS };
+      if (!reducedMotion()) {
+        tipTimer = setInterval(function () {
+          if (!document.hidden) advanceTip();
+        }, 4200);
+      }
     }
+  }
 
-    /* ── Build Dock HTML ── */
-    function buildDock() {
-        if (document.getElementById('enka-dock-root')) return;
-        const wrapper = document.createElement('div');
-        wrapper.id = 'enka-dock-root';
-        wrapper.innerHTML =
-            '<div class="enka-dock-wrapper">' +
-                '<div class="enka-dock-row">' +
-                    '<div class="enka-dock-pill" id="enka-dock-pill">' +
-                        '<div class="enka-dock-indicator" id="enka-dock-indicator"></div>' +
-                        '<div class="enka-dock-items" id="enka-dock-items">' +
-                            '<button class="enka-dock-item" data-route="home" type="button">' +
-                                '<span class="enka-dock-item-icon"><i class="fas fa-house"></i></span>' +
-                                '<span class="enka-dock-item-label">Ana Sayfa</span>' +
-                            '</button>' +
-                            '<button class="enka-dock-item" data-route="urunler" type="button">' +
-                                '<span class="enka-dock-item-icon"><i class="fas fa-swatchbook"></i></span>' +
-                                '<span class="enka-dock-item-label">Ürünler</span>' +
-                            '</button>' +
-                            '<button class="enka-dock-item" data-route="kalip" type="button">' +
-                                '<span class="enka-dock-item-icon"><i class="fas fa-drafting-compass"></i></span>' +
-                                '<span class="enka-dock-item-label">Kalıplar</span>' +
-                            '</button>' +
-                            '<button class="enka-dock-item" data-route="contact" type="button">' +
-                                '<span class="enka-dock-item-icon"><i class="fas fa-comments"></i></span>' +
-                                '<span class="enka-dock-item-label">İletişim</span>' +
-                            '</button>' +
-                        '</div>' +
-                    '</div>' +
-                    '<button class="enka-dock-enkai" id="enka-dock-enkai" type="button" aria-label="EN-KAI Asistan">' +
-                        '<svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">' +
-                            '<defs>' +
-                                '<radialGradient id="enkai-sparkle-glow-white" cx="50%" cy="50%" r="50%">' +
-                                    '<stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.6"/>' +
-                                    '<stop offset="100%" stop-color="#FFFFFF" stop-opacity="0"/>' +
-                                '</radialGradient>' +
-                            '</defs>' +
-                            '<circle cx="12" cy="12" r="10" fill="url(#enkai-sparkle-glow-white)" opacity="0.4"/>' +
-                            '<path d="M12 3C12 7.97 7.97 12 3 12C7.97 12 12 16.03 12 21C12 16.03 16.03 12 21 12C16.03 12 12 7.97 12 3Z" fill="#FFFFFF"/>' +
-                            '<path d="M18.5 3.5C18.5 5.16 17.16 6.5 15.5 6.5C17.16 6.5 18.5 7.84 18.5 9.5C18.5 7.84 19.84 6.5 21.5 6.5C19.84 6.5 18.5 5.16 18.5 3.5Z" fill="#FFFFFF" opacity="0.9"/>' +
-                            '<path d="M6 16.5C6 17.6 5.1 18.5 4 18.5C5.1 18.5 6 19.4 6 20.5C6 19.4 6.9 18.5 8 18.5C6.9 18.5 6 17.6 6 16.5Z" fill="#FFFFFF" opacity="0.8"/>' +
-                        '</svg>' +
-                    '</button>' +
-                '</div>' +
-            '</div>' +
-            '<div class="enka-contact-overlay" id="enka-contact-overlay">' +
-                '<h2 class="enka-contact-title">Bize Ulaşın</h2>' +
-                '<button class="enka-contact-close" id="enka-contact-close" type="button" aria-label="Kapat"><i class="fas fa-times"></i></button>' +
-                '<div class="enka-contact-actions">' +
-                    '<a href="https://wa.me/905368938558" target="_blank" rel="noopener" class="enka-contact-action wa"><i class="fab fa-whatsapp"></i> WhatsApp</a>' +
-                    '<a href="https://instagram.com/enka_kumascilik_a.s" target="_blank" rel="noopener" class="enka-contact-action ig"><i class="fab fa-instagram"></i> Instagram</a>' +
-                    '<a href="https://maps.app.goo.gl/QDJ8ei1FDQk6J7mv8" target="_blank" rel="noopener" class="enka-contact-action map"><i class="fas fa-map-location-dot"></i> Google Haritalar</a>' +
-                    '<a href="tel:+905368938558" class="enka-contact-action phone"><i class="fas fa-phone" style="color:#E11D48;"></i> Hemen Ara</a>' +
-                '</div>' +
-            '</div>';
-        document.body.appendChild(wrapper);
-    }
+  function initReveal() {
+    var els = document.querySelectorAll('.reveal');
+    if (!els.length) return;
+    if (!('IntersectionObserver' in window)) { els.forEach(function (e) { e.classList.add('in'); }); return; }
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (en) {
+        if (en.isIntersecting) { en.target.classList.add('in'); io.unobserve(en.target); }
+      });
+    }, { threshold: 0.12, rootMargin: '0px 0px -6% 0px' });
+    els.forEach(function (e) { io.observe(e); });
+  }
 
-    /* ── SPA Content Management ── */
-    function ensureSpaContent() {
-        if (!document.getElementById('spa-content')) {
-            const body = document.body;
-            const dockRoot = document.getElementById('enka-dock-root');
-            const wrapper = document.createElement('div');
-            wrapper.id = 'spa-content';
-            const children = Array.from(body.children).filter(function (el) {
-                return el.id !== 'enka-dock-root' && !el.classList.contains('enka-dock-wrapper');
-            });
-            children.forEach(function (child) { wrapper.appendChild(child); });
-            body.insertBefore(wrapper, dockRoot || null);
-        }
-    }
+  /* ── İlk ziyaret rehberi ── */
+  var STEPS = [
+    { type: 'intro', title: 'Merhaba! Ben EN-KAI.', text: '<p>EN-KA KUMAŞ’a hoş geldin! Sana önce sitemizi kısaca tanıtayım. Birlikte keşfedelim!</p>' },
+    { dock: 'home', title: 'Ana Menü', text: '<p>Buradan ana sayfamıza ulaşabilirsin. EN-KA KUMAŞ’ın öne çıkan koleksiyonlarını, güncel içeriklerini ve Halk Günü duyurularını keşfedebilirsin.</p>' },
+    { dock: 'urunler', title: 'Ürünler', text: '<p>Ürünler bölümünde kumaş çeşitlerimizi inceleyebilirsin. Beğendiğin kumaşları keşfedebilir ve ürün detaylarına ulaşabilirsin.</p>' },
+    { dock: 'kalip', title: 'Kalıplar', text: '<p>Yeni Kalıp Koleksiyonumuz burada! Farklı kalıp seçeneklerini inceleyebilir ve koleksiyonumuzu keşfedebilirsin.</p>' },
+    { dock: 'contact', title: 'Bize Ulaşın', text: '<p>Bizimle iletişime geçmek, sorularını iletmek ve EN-KA KUMAŞ’a ulaşmak için bu bölümü kullanabilirsin.</p>' },
+    { dock: 'metraj', title: 'Metraj', text: '<p>Alacağın veya kullanacağın kumaş için metraj hesaplamalarını bu bölümden gerçekleştirebilirsin.</p>' },
+    { dock: 'enkai', title: 'EN-KAI', text: '<p>Ve işte ben! EN-KAI. Tekstil, kumaş ve dikiş konularında sana yardımcı olmak için buradayım. Şimdi de kendimi biraz daha yakından tanıtayım!</p>' },
+    { type: 'final', title: 'Merhaba, ben EN-KAI!',
+      text: '<p>EN-KA KUMAŞ’ın yapay zekâ destekli tekstil asistanıyım. Kumaşlar, dikiş, kalıplar ve tekstil projeleri hakkında sana yardımcı olmak için buradayım.</p>' +
+            '<p>Kumaşının fotoğrafını yükleyebilir, özelliklerini öğrenebilir, dikim tavsiyeleri alabilir ve hayalindeki tasarıma uygun kumaş ve kalıp önerileri keşfedebilirsin.</p>' +
+            '<p>İster teknik bir soru sor ister yeni bir proje hakkında fikir al. Tekstil yolculuğunda sana eşlik etmeye hazırım!</p>' +
+            '<p class="tour-lens">Fotoğraf analizini sitemizdeki <a href="enkalens.html">EN-KA Lens</a> ile de hemen deneyebilirsin.</p>' }
+  ];
 
-    /* ── Extract & inject styles (skip dock.css to avoid duplicates) ── */
-    function extractHeadStyles(doc) {
-        const styles = doc.querySelectorAll('head style, head link[rel="stylesheet"]');
-        styles.forEach(function (el) {
-            if (el.tagName === 'LINK' && el.href && el.href.includes('dock.css')) return;
-            const id = 'spa-style-' + (el.href || el.textContent.slice(0, 20)).replace(/\W/g, '');
-            if (!document.getElementById(id)) {
-                const clone = el.cloneNode(true);
-                clone.id = id;
-                document.head.appendChild(clone);
-            }
-        });
-    }
+  var tour = { active: false, idx: 0, overlay: null, orb: null, card: null, bubble: null, startRect: null };
 
-    /* ── Re-execute scripts safely (avoid const/let redeclaration errors) ── */
-    function runPageScripts(file) {
-        try {
-            if (file.includes('index.html') || file.includes('index-6')) {
-                /* Reset counter flag so scroll-triggered counters fire again */
-                window.countersStarted = false;
-                try { countersStarted = false; } catch(e) {}
-                if (typeof checkReveal === 'function') checkReveal();
-                if (typeof initSlider === 'function') initSlider();
-                if (typeof initTurkeyClock === 'function') initTurkeyClock();
-                if (typeof fetchWeather === 'function') fetchWeather();
-                if (typeof initImageAnimation === 'function') initImageAnimation();
-                if (typeof initEnkaiDemo === 'function') initEnkaiDemo();
-                /* Re-init scroll navbar so header appears on scroll */
-                if (typeof initScrollNavbar === 'function') initScrollNavbar();
-                if (typeof initSearchShortcuts === 'function') initSearchShortcuts();
-                /* Trigger scroll reveal immediately */
-                window.dispatchEvent(new Event('scroll'));
-            } else if (file.includes('urunler')) {
-                if (typeof renderProducts === 'function') renderProducts();
-            } else if (file.includes('kalip')) {
-                /* Wait a tick for injected scripts to execute, then init the kalıp page */
-                setTimeout(function () {
-                    if (typeof initKalipPage === 'function') {
-                        initKalipPage();
-                    } else if (typeof loadFromSupabase === 'function') {
-                        loadFromSupabase();
-                    }
-                    if (typeof initSearchHandlers === 'function') initSearchHandlers();
-                }, 100);
-            }
-        } catch (err) {
-            console.error('[EN-KA runPageScripts]', err);
-        }
-    }
+  function tourDone() {
+    try { return localStorage.getItem(TOUR_KEY) === '1'; } catch (e) { return false; }
+  }
+  function markTourDone() {
+    try { localStorage.setItem(TOUR_KEY, '1'); } catch (e) {}
+  }
 
-    /* ── Safe script re-execution that avoids const/let redeclaration ── */
-    function reexecuteScriptsSafely(doc) {
-        const scripts = doc.querySelectorAll('body script:not([src*="dock.js"])');
-        scripts.forEach(function (oldScript) {
-            if (oldScript.src && oldScript.src.includes('dock.js')) return;
-            /* For inline scripts, wrap in an IIFE to avoid const/let redeclaration issues */
-            if (!oldScript.src && oldScript.textContent.trim()) {
-                var wrapper = document.createElement('script');
-                var originalCode = oldScript.textContent;
-                /* Replace top-level const/let declarations with var to allow re-execution */
-                var sanitizedCode = originalCode.replace(/\bconst\b/g, 'var').replace(/\blet\b/g, 'var');
-                wrapper.textContent = sanitizedCode;
-                document.body.appendChild(wrapper);
-            } else if (oldScript.src) {
-                var s = document.createElement('script');
-                s.src = oldScript.src;
-                document.body.appendChild(s);
-            }
-        });
-    }
+  function buildTourDom() {
+    if (tour.overlay) return;
+    var overlay = document.createElement('div');
+    overlay.id = 'tourOverlay'; overlay.setAttribute('aria-hidden', 'true'); overlay.hidden = true;
+    document.body.appendChild(overlay);
 
-    /* ── Main Navigation ── */
-    async function navigateTo(route) {
-        if (route === 'contact') { openContact(); return; }
-        if (route === 'enkai') { window.location.href = 'chatbot.html'; return; }
+    var orb = document.createElement('div');
+    orb.id = 'tourOrb'; orb.setAttribute('aria-hidden', 'true'); orb.hidden = true;
+    orb.innerHTML = orbSVG();
+    document.body.appendChild(orb);
 
-        const file = ROUTES[route];
-        if (!file || isNavigating) return;
+    var card = document.createElement('section');
+    card.id = 'tourCard';
+    card.setAttribute('role', 'dialog');
+    card.setAttribute('aria-label', 'Site tanıtımı');
+    card.setAttribute('aria-live', 'polite');
+    card.hidden = true;
+    card.innerHTML =
+      '<div class="tour-top"><span class="tour-count" id="tourCount"></span>' +
+      '<button type="button" class="tour-skip" id="tourSkip">Bilgilendirmeyi Atla</button></div>' +
+      '<h2 id="tourTitle" tabindex="-1"></h2>' +
+      '<div class="tour-text" id="tourText"></div>' +
+      '<div class="tour-actions">' +
+        '<button type="button" class="btn btn-ghost btn-sm" id="tourBack">Geri</button>' +
+        '<button type="button" class="btn btn-ghost btn-sm" id="tourDoneBtn" hidden>Tamam</button>' +
+        '<button type="button" class="btn btn-accent btn-sm" id="tourNext">İleri</button>' +
+        '<button type="button" class="btn btn-accent btn-sm" id="tourTry" hidden>Beni Dene</button>' +
+      '</div>';
+    document.body.appendChild(card);
 
-        const currentFile = getCurrentFile();
-        if (getRouteFromFile(currentFile) === route) {
-            setActiveRoute(route);
-            return;
-        }
+    var bubble = document.createElement('div');
+    bubble.id = 'enkaiBubble'; bubble.textContent = 'Ben buradayım.'; bubble.hidden = true;
+    document.body.appendChild(bubble);
 
-        /* ── Destroy current page: clear all intervals, timers, event listeners ── */
-        destroyCurrentPage();
+    tour.overlay = overlay; tour.orb = orb; tour.card = card; tour.bubble = bubble;
 
-        isNavigating = true;
-        createLoadingSpinner();
+    card.querySelector('#tourSkip').addEventListener('click', function () { finishTour('skip'); });
+    card.querySelector('#tourBack').addEventListener('click', function () { showStep(tour.idx - 1); });
+    card.querySelector('#tourNext').addEventListener('click', function () {
+      var now = Date.now();
+      if (now - (tour.lastAdvance || 0) < 450) return;
+      tour.lastAdvance = now;
+      showStep(tour.idx + 1);
+    });
+    card.querySelector('#tourDoneBtn').addEventListener('click', function () { finishTour('done'); });
+    card.querySelector('#tourTry').addEventListener('click', function () { finishTour('try'); });
+    document.addEventListener('keydown', function (e) {
+      if (tour.active && e.key === 'Escape') finishTour('skip');
+    });
+  }
 
-        const spaContent = document.getElementById('spa-content');
-        if (spaContent) spaContent.classList.add('spa-loading');
-        const loadingSpinner = document.getElementById('enka-loading-spinner');
-        if (loadingSpinner) loadingSpinner.classList.add('open');
+  function dockItem(key) {
+    return document.querySelector('.dock-wrap [data-tour="' + key + '"]');
+  }
+  function placeOrb(cx, cy, scale) {
+    var size = tour.orb.offsetWidth || 96;
+    /* merkezden transform ile konumla: left/top merkez-x/y eksi yarı boy */
+    tour.orb.style.left = '0px'; tour.orb.style.top = '0px';
+    tour.orb.style.transformOrigin = '0 0';
+    var tx = cx - size / 2, ty = cy - size / 2;
+    tour.orb.style.transform = 'translate(' + tx + 'px,' + ty + 'px) scale(' + scale + ')';
+  }
+  function orbFromDock() {
+    if (!enkaiBtn) return;
+    var r = enkaiBtn.getBoundingClientRect();
+    var cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+    /* dock orb'unun merkezinden başla ve büyüyerek hedefe uç */
+    var size = tour.orb.offsetWidth || 96;
+    tour.orb.style.transition = 'none';
+    tour.orb.style.transformOrigin = 'center center';
+    tour.orb.style.left = (cx - size / 2) + 'px';
+    tour.orb.style.top = (cy - size / 2) + 'px';
+    tour.orb.style.transform = 'scale(0.48)';
+    tour.orb.getBoundingClientRect();
+    tour.orb.style.transition = '';
+    tour.orb.style.left = '0px'; tour.orb.style.top = '0px';
+    tour.orb.style.transformOrigin = '0 0';
+  }
 
-        try {
-            const resp = await fetch(file);
-            const html = await resp.text();
-            const parser = new DOMParser();
-            const doc = parser.parseFromString(html, 'text/html');
+  function showStep(i) {
+    if (i < 0 || i >= STEPS.length) return;
+    tour.idx = i;
+    var step = STEPS[i];
+    var isIntro = step.type === 'intro', isFinal = step.type === 'final';
+    tour.card.scrollTop = 0;
+    tour.card.querySelector('#tourTitle').textContent = step.title;
+    tour.card.querySelector('#tourText').innerHTML = step.text;
+    tour.card.querySelector('#tourCount').textContent = isIntro || isFinal ? '' : (i + ' / 6');
+    tour.card.querySelector('#tourBack').hidden = isIntro || i === 0;
+    tour.card.querySelector('#tourNext').hidden = isFinal;
+    tour.card.querySelector('#tourDoneBtn').hidden = !isFinal;
+    tour.card.querySelector('#tourTry').hidden = !isFinal;
 
-            document.title = doc.title;
-            extractHeadStyles(doc);
+    document.querySelectorAll('.dock-wrap .tour-spot').forEach(function (el) { el.classList.remove('tour-spot'); });
 
-            const fetchedContent = doc.getElementById('spa-content');
-            const newInner = fetchedContent
-                ? fetchedContent.innerHTML
-                : Array.from(doc.body.children)
-                    .filter(function (el) {
-                        return !el.id?.includes('dock') && !el.classList.contains('enka-dock-wrapper');
-                    })
-                    .map(function (el) { return el.outerHTML; })
-                    .join('');
+    var spotItem = step.dock ? dockItem(step.dock) : null;
+    if (spotItem) spotItem.classList.add('tour-spot');
+    tour.lastAdvance = Date.now();
+    /* Orb, kartın üst kenarına yaslanır; konum kart ölçülerek hesaplanır (çakışma yok) */
+    requestAnimationFrame(function () {
+      if (!tour.active) return;
+      var cardRect = tour.card.getBoundingClientRect();
+      var cx = window.innerWidth / 2, scale = 0.95;
+      if (spotItem) {
+        var r = spotItem.getBoundingClientRect();
+        cx = Math.min(Math.max(r.left + r.width / 2, cardRect.left + 46), Math.max(cardRect.left + 46, cardRect.right - 46));
+        scale = 0.8;
+      }
+      if (isFinal) scale = 1.05;
+      var cy = Math.max(72, cardRect.top - (isIntro || isFinal ? 52 : 38));
+      if (reducedMotion()) tour.orb.style.transition = 'none';
+      placeOrb(cx, cy, scale);
+      if (reducedMotion()) tour.orb.style.transition = '';
+    });
+  }
 
-            if (spaContent) {
-                spaContent.innerHTML = newInner;
-                spaContent.classList.remove('spa-loading');
-            }
-
-            /* Re-execute scripts safely to avoid const/let redeclaration errors */
-            reexecuteScriptsSafely(doc);
-
-            history.pushState({ route: route }, '', file);
-            setActiveRoute(route);
-            window.scrollTo(0, 0);
-
-            /* Show spinner briefly, then hide and run init scripts */
-            setTimeout(function () {
-                if (loadingSpinner) loadingSpinner.classList.remove('open');
-                setTimeout(function () {
-                    if (loadingSpinner) loadingSpinner.style.display = 'none';
-                    runPageScripts(file);
-                }, 300);
-            }, 100);
-        } catch (err) {
-            console.error('[EN-KA SPA]', err);
-            if (loadingSpinner) loadingSpinner.classList.remove('open');
-            setTimeout(function () {
-                if (loadingSpinner) loadingSpinner.style.display = 'none';
-            }, 300);
-            window.location.href = ROUTES[route];
-        } finally {
-            isNavigating = false;
-        }
-    }
-
-    /* ── Current page detection ── */
-    function getCurrentFile() {
-        const path = window.location.pathname;
-        const file = path.split('/').pop() || 'index.html';
-        return file.includes('.html') ? file : 'index.html';
-    }
-
-    function getRouteFromFile(file) {
-        var map = {
-            'index.html': 'home',
-            'urunler.html': 'urunler',
-            'kalip-koleksiyonu.html': 'kalip'
-        };
-        return map[file] || 'home';
-    }
-
-    /* ── Route & Active State ── */
-    let currentRoute = 'home';
-    let isNavigating = false;
-
-    function setActiveRoute(route) {
-        currentRoute = route;
-        document.querySelectorAll('.enka-dock-item').forEach(function (btn) {
-            btn.classList.toggle('active', btn.dataset.route === route);
-        });
-        var navRoutes = ['home', 'urunler', 'kalip'];
-        var idx = navRoutes.indexOf(route);
-        if (idx >= 0) moveIndicatorToIndex(idx, true);
-    }
-
-    /* ── Indicator positioning ── */
-    function getItemBounds() {
-        var pill = document.getElementById('enka-dock-pill');
-        var items = document.querySelectorAll(
-            '.enka-dock-item[data-route="home"], .enka-dock-item[data-route="urunler"], .enka-dock-item[data-route="kalip"]'
-        );
-        if (!pill || !items.length) return [];
-        var pillRect = pill.getBoundingClientRect();
-        var inset = 4;
-        return Array.from(items).map(function (item) {
-            var r = item.getBoundingClientRect();
-            var left = r.left - pillRect.left + inset;
-            var top = r.top - pillRect.top + inset;
-            var width = r.width - inset * 2;
-            var height = r.height - inset * 2;
-            var borderRadius = Math.min(height * 0.42, 22) + 'px';
-            return {
-                route: item.dataset.route,
-                left: left,
-                width: width,
-                top: top,
-                height: height,
-                borderRadius: borderRadius,
-                centerX: left + width / 2
-            };
-        });
-    }
-
-    function applyIndicatorPosition(bound, animate) {
-        var indicator = document.getElementById('enka-dock-indicator');
-        if (!indicator || !bound) return;
-        if (animate) {
-            indicator.classList.add('is-snapping');
-            indicator.classList.remove('is-dragging', 'edge-hit');
-        } else {
-            indicator.classList.remove('is-snapping', 'is-dragging', 'edge-hit');
-        }
-        indicator.style.left = bound.left + 'px';
-        indicator.style.width = bound.width + 'px';
-        if (bound.top !== undefined) indicator.style.top = bound.top + 'px';
-        if (bound.height !== undefined) indicator.style.height = bound.height + 'px';
-        if (bound.borderRadius) indicator.style.borderRadius = bound.borderRadius + 'px';
-        if (animate) {
-            clearTimeout(indicator._snapTimer);
-            indicator._snapTimer = setTimeout(function () { indicator.classList.remove('is-snapping'); }, 650);
-        }
-    }
-
-    function moveIndicatorToIndex(index, animate) {
-        var bounds = getItemBounds();
-        if (!bounds[index]) return;
-        applyIndicatorPosition(bounds[index], animate);
-    }
-
-    function findNearestIndex(indicatorCenter) {
-        var bounds = getItemBounds();
-        var closest = 0;
-        var minDist = Infinity;
-        bounds.forEach(function (b, i) {
-            var dist = Math.abs(b.centerX - indicatorCenter);
-            if (dist < minDist) { minDist = dist; closest = i; }
-        });
-        return closest;
-    }
-
-    /* ── Drag Indicator ── */
-    var dragState = null;
-    var didDrag = false;
-
-    function initDragIndicator() {
-        var indicator = document.getElementById('enka-dock-indicator');
-        var pill = document.getElementById('enka-dock-pill');
-        var items = document.querySelectorAll(
-            '.enka-dock-item[data-route="home"], .enka-dock-item[data-route="urunler"], .enka-dock-item[data-route="kalip"]'
-        );
-        if (!indicator || !pill) return;
-        var pressedRoute = null;
-
-        function getIndicatorCenter() {
-            var currentLeft = parseFloat(indicator.style.left);
-            var currentWidth = parseFloat(indicator.style.width);
-            if (!isNaN(currentLeft) && !isNaN(currentWidth)) {
-                return currentLeft + currentWidth / 2;
-            }
-            var bounds = getItemBounds();
-            var activeBounds = bounds[0];
-            return activeBounds ? (activeBounds.left + activeBounds.width / 2) : 0;
-        }
-
-        function startDrag(pointerId, clientX) {
-            didDrag = false;
-            indicator.classList.add('is-dragging');
-            indicator.classList.remove('is-snapping', 'edge-hit');
-            var startLeft = parseFloat(indicator.style.left);
-            var startWidth = parseFloat(indicator.style.width);
-            if (isNaN(startLeft) || isNaN(startWidth)) {
-                var bounds = getItemBounds();
-                var activeBounds = bounds[0];
-                if (activeBounds) { startLeft = activeBounds.left; startWidth = activeBounds.width; }
-                else { startLeft = 0; startWidth = 64; }
-            }
-            indicator.style.left = startLeft + 'px';
-            indicator.style.width = startWidth + 'px';
-            dragState = { pointerId: pointerId, startX: clientX, origLeft: startLeft, origWidth: startWidth };
-        }
-
-        function onPointerDown(e) {
-            var navBtn = e.target.closest('.enka-dock-item[data-route="home"], .enka-dock-item[data-route="urunler"], .enka-dock-item[data-route="kalip"]');
-            var onIndicator = e.target === indicator;
-            if (navBtn) pressedRoute = navBtn.dataset.route;
-            else if (onIndicator) pressedRoute = currentRoute;
-            else return;
-            startDrag(e.pointerId, e.clientX);
-        }
-
-        function onPointerMove(e) {
-            if (!dragState || e.pointerId !== dragState.pointerId) return;
-            var bounds = getItemBounds();
-            if (!bounds.length) return;
-            var deltaX = e.clientX - dragState.startX;
-            if (Math.abs(deltaX) > 5) didDrag = true;
-            var minLeft = bounds[0].left;
-            var maxLeft = bounds[bounds.length - 1].left + bounds[bounds.length - 1].width - dragState.origWidth;
-            var newLeft = dragState.origLeft + deltaX;
-            var stretch = Math.min(Math.abs(deltaX) * 0.12, 16);
-            var newWidth = dragState.origWidth + (didDrag ? stretch : 0);
-            var hitEdge = false;
-            if (newLeft < minLeft) { newLeft = minLeft; newWidth = dragState.origWidth * 0.88; hitEdge = true; }
-            else if (newLeft > maxLeft) { newLeft = maxLeft; newWidth = dragState.origWidth * 0.88; hitEdge = true; }
-            indicator.style.left = newLeft + 'px';
-            indicator.style.width = newWidth + 'px';
-            indicator.classList.toggle('edge-hit', hitEdge);
-        }
-
-        function onPointerUp(e) {
-            if (!dragState || e.pointerId !== dragState.pointerId) return;
-            indicator.classList.remove('is-dragging', 'edge-hit');
-            if (didDrag) {
-                var bounds = getItemBounds();
-                var closest = findNearestIndex(getIndicatorCenter());
-                var targetRoute = ['home', 'urunler', 'kalip'][closest];
-                var targetBounds = bounds[closest];
-                applyIndicatorPosition(targetBounds, true);
-                setTimeout(function () {
-                    if (targetRoute !== currentRoute) navigateTo(targetRoute);
-                    pressedRoute = null;
-                }, 580);
-            } else {
-                var bounds2 = getItemBounds();
-                var idx = ['home', 'urunler', 'kalip'].indexOf(currentRoute);
-                if (idx >= 0) applyIndicatorPosition(bounds2[idx], true);
-                pressedRoute = null;
-            }
-            dragState = null;
-        }
-
-        pill.addEventListener('pointerdown', onPointerDown);
-        items.forEach(function (item) { item.addEventListener('pointerdown', onPointerDown); });
-        document.addEventListener('pointermove', onPointerMove);
-        document.addEventListener('pointerup', onPointerUp);
-        document.addEventListener('pointercancel', onPointerUp);
-    }
-
-    /* ── Contact Overlay ── */
-    function openContact() {
-        document.getElementById('enka-contact-overlay')?.classList.add('open');
-        document.body.style.overflow = 'hidden';
-    }
-
-    function closeContact() {
-        document.getElementById('enka-contact-overlay')?.classList.remove('open');
-        document.body.style.overflow = '';
-    }
-
-    /* ── Event Bindings ── */
-    function bindEvents() {
-        document.getElementById('enka-dock-items')?.addEventListener('click', function (e) {
-            var btn = e.target.closest('.enka-dock-item');
-            if (!btn) return;
-            var route = btn.dataset.route;
-            if (route === 'contact') { openContact(); }
-            else if (['home', 'urunler', 'kalip'].includes(route)) {
-                if (!didDrag) navigateTo(route);
-                didDrag = false;
-            }
-        });
-
-        document.getElementById('enka-dock-enkai')?.addEventListener('click', function () {
-            window.location.href = 'chatbot.html';
-        });
-
-        document.getElementById('enka-contact-close')?.addEventListener('click', closeContact);
-        document.getElementById('enka-contact-overlay')?.addEventListener('click', function (e) {
-            if (e.target.id === 'enka-contact-overlay') closeContact();
-        });
-
-        window.addEventListener('popstate', function (e) {
-            var route = e.state?.route || getRouteFromFile(getCurrentFile());
-            if (route !== currentRoute) navigateTo(route);
-        });
-
-        window.addEventListener('resize', function () {
-            var navRoutes = ['home', 'urunler', 'kalip'];
-            var idx = navRoutes.indexOf(currentRoute);
-            if (idx >= 0) moveIndicatorToIndex(idx, false);
-        });
-    }
-
-    /* ── Remove old nav/modals ── */
-    function removeLegacyNav() {
-        document.querySelectorAll('[style*="bottom:20px"], [style*="bottom: 20px"]').forEach(function (el) {
-            if (el.querySelector('.bottom-nav-liquid, .bottom-nav-glass')) el.remove();
-        });
-        document.querySelectorAll('.bottom-nav-liquid, .bottom-nav-glass').forEach(function (el) {
-            el.closest('[style*="fixed"]')?.remove() || el.remove();
-        });
-        var oldContact = document.getElementById('contact-modal');
-        if (oldContact) oldContact.remove();
-    }
-
-    /* ── Init ── */
-    function init() {
-        removeLegacyNav();
-        buildDock();
-        ensureSpaContent();
-        bindEvents();
-
-        currentRoute = getRouteFromFile(getCurrentFile());
-        setActiveRoute(currentRoute);
-
-        requestAnimationFrame(function () {
-            initDragIndicator();
-            var navRoutes = ['home', 'urunler', 'kalip'];
-            var idx = navRoutes.indexOf(currentRoute);
-            if (idx >= 0) moveIndicatorToIndex(idx, false);
-        });
-
-        history.replaceState({ route: currentRoute }, '', getCurrentFile());
-    }
-
-    if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', init);
+  function startTour() {
+    if (tour.active || tourDone()) return;
+    buildTourDom();
+    if (!enkaiBtn) return;
+    tour.active = true;
+    document.body.classList.add('touring');
+    tour.overlay.hidden = false;
+    tour.orb.hidden = false;
+    tour.card.hidden = false;
+    requestAnimationFrame(function () {
+      tour.overlay.classList.add('open');
+      tour.card.classList.add('open');
+    });
+    if (reducedMotion()) {
+      showStep(0);
     } else {
-        init();
+      orbFromDock();
+      requestAnimationFrame(function () { showStep(0); });
     }
+  }
+
+  function finishTour(action) {
+    if (!tour.active) return;
+    tour.active = false;
+    markTourDone();
+    document.querySelectorAll('.dock-wrap .tour-spot').forEach(function (el) { el.classList.remove('tour-spot'); });
+    tour.card.classList.remove('open');
+    tour.overlay.classList.remove('open');
+    if (action === 'try') {
+      tour.card.hidden = true; tour.orb.hidden = true; tour.overlay.hidden = true;
+      document.body.classList.remove('touring');
+      window.location.href = 'chatbot.html';
+      return;
+    }
+    /* orbu bağımsız EN-KAI butonuna geri uçur */
+    if (!reducedMotion() && enkaiBtn) {
+      var r = enkaiBtn.getBoundingClientRect();
+      placeOrb(r.left + r.width / 2, r.top + r.height / 2, 0.48);
+    }
+    setTimeout(function () {
+      tour.card.hidden = true; tour.orb.hidden = true; tour.overlay.hidden = true;
+      document.body.classList.remove('touring');
+    }, reducedMotion() ? 0 : 680);
+    if (action === 'done' && enkaiBtn) {
+      var b = tour.bubble, r2 = enkaiBtn.getBoundingClientRect();
+      b.style.right = Math.max(12, window.innerWidth - r2.right) + 'px';
+      b.style.bottom = (window.innerHeight - r2.top + 12) + 'px';
+      b.hidden = false;
+      requestAnimationFrame(function () { b.classList.add('show'); });
+      setTimeout(function () {
+        b.classList.remove('show');
+        setTimeout(function () { b.hidden = true; }, 350);
+      }, 3400);
+    }
+  }
+
+  window.EnkaTour = { start: startTour, done: tourDone };
+
+  function maybeStartTour() {
+    if (tourDone()) return;
+    if (page.indexOf('chatbot') === 0 || page.indexOf('dailybrief') === 0) return;
+    setTimeout(startTour, 750);
+  }
+
+  function initVideos() {
+    /* Arka plan videolari: yalnizca gorunure yakinken oynar, ekran disinda durur.
+       Yuklenemezse poster/kart zemini gorunur kalir (siyah/bos alan yok). */
+    var vids = Array.prototype.slice.call(document.querySelectorAll('video[autoplay]'));
+    vids.forEach(function (v) {
+      function gone() { v.classList.add('video-missing'); }
+      var src = v.querySelector('source');
+      if (src) src.addEventListener('error', gone);
+      v.addEventListener('error', gone);
+    });
+    if (!vids.length || reducedMotion()) {
+      if (reducedMotion()) vids.forEach(function (v) { try { v.pause(); } catch (e) {} });
+      return;
+    }
+    function play(v) { var p = v.play(); if (p && p.catch) p.catch(function () {}); }
+    if ('IntersectionObserver' in window) {
+      var io = new IntersectionObserver(function (entries) {
+        entries.forEach(function (en) {
+          if (en.isIntersecting) { if (!document.hidden) play(en.target); }
+          else { try { en.target.pause(); } catch (e) {} }
+        });
+      }, { rootMargin: '280px 0px', threshold: 0.04 });
+      vids.forEach(function (v) { io.observe(v); });
+    } else {
+      vids.forEach(play);
+    }
+    document.addEventListener('visibilitychange', function () {
+      if (document.hidden) vids.forEach(function (v) { try { v.pause(); } catch (e) {} });
+    });
+  }
+
+  function init() {
+    document.documentElement.classList.add('js');
+    applyTheme();
+    applyMotion();
+    initVideos();
+    initHeader();
+    buildDock();
+    initReveal();
+    maybeStartTour();
+    setInterval(function () {
+      if (!(prefs.theme === 'light' || prefs.theme === 'dark')) applyTheme();
+    }, 60000);
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+  else init();
 })();
