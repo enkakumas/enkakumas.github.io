@@ -110,3 +110,8 @@ body.touring .enkai-float .enkai-orb-svg{opacity:0}
   .enkai-float .enkai-orb-svg{width:48px;height:48px}
   .dock-row{gap:10px}
 }
+
+/* Tap highlight + varsayilan mavi focus cercevesi yok; klavye icin notr ince gosterge */
+*{-webkit-tap-highlight-color:transparent}
+:focus{outline:none}
+:focus-visible{outline:2px solid color-mix(in srgb,var(--ink,#17171A) 45%,transparent);outline-offset:3px;border-radius:6px}
