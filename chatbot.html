@@ -83,7 +83,11 @@
             left: -9999px;
             z-index: -1;
         }
-    </style>
+    *{-webkit-tap-highlight-color:transparent}
+:focus{outline:none}
+:focus-visible{outline:2px solid rgba(23,23,26,.45);outline-offset:3px}
+html[data-theme="dark"] :focus-visible{outline-color:rgba(244,243,239,.5)}
+</style>
 <style id="enka-chatbot-theme">
 html{background:#F7F6F2}
 html[data-theme="dark"]{background:#18181B}
