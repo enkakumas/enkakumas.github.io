@@ -2,6 +2,12 @@
 <html lang="tr">
 <head>
     <meta charset="UTF-8">
+<script>(function(){try{var p=JSON.parse(localStorage.getItem('enka-prefs-v2')||'{}');var t=p.theme||'auto';var h=new Date().getHours();var d=t==='dark'||(t==='auto'&&(h>=19||h<7));document.documentElement.dataset.theme=d?'dark':'light';}catch(e){}})();</script>
+<meta name="robots" content="noindex, follow">
+<meta http-equiv="refresh" content="5;url=https://enkai.onrender.com">
+<meta name="description" content="EN-KAI tekstil danışmanına güvenli yönlendirme sayfası.">
+<meta name="theme-color" content="#F7F6F2">
+<link rel="icon" type="image/png" href="logo.png">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>EN-KAI | Güvenli Yönlendirme</title>
     <style>
@@ -78,6 +84,21 @@
             z-index: -1;
         }
     </style>
+<style id="enka-chatbot-theme">
+html{background:#F7F6F2}
+html[data-theme="dark"]{background:#18181B}
+html[data-theme="dark"] body{background-color:#18181B}
+html[data-theme="dark"] .loading-text{color:#F4F3EF}
+html[data-theme="dark"] .spinner{border-color:#2A2A30;border-top-color:#F4F3EF}
+</style>
+<meta property="og:type" content="website">
+<meta property="og:title" content="EN-KAI | EN-KA KUMAŞ">
+<meta property="og:description" content="EN-KAI tekstil danışmanına yönlendiriliyorsunuz.">
+<meta property="og:url" content="https://enkakumas.github.io/chatbot.html">
+<meta property="og:image" content="https://enkakumas.github.io/logo.png">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="EN-KAI | EN-KA KUMAŞ">
+<meta name="twitter:description" content="EN-KAI tekstil danışmanına yönlendiriliyorsunuz.">
 </head>
 <body>
 
@@ -87,6 +108,7 @@
     </div>
 
     <div class="loader-container">
+        <p style="margin:0 0 4px"><a href="https://enkai.onrender.com" style="font-weight:700;color:#111">Hemen devam etmek için tıklayın</a></p>
         <div class="spinner"></div>
         <div class="loading-text">Siteye Yönlendiriliyorsunuz...</div>
     </div>
