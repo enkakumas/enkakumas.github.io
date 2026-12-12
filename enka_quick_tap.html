@@ -2,6 +2,7 @@
 <html lang="tr">
 <head>
     <meta charset="UTF-8">
+<script>(function(){document.documentElement.dataset.page=(location.pathname.split('/').pop()||'index.html');try{var p=JSON.parse(localStorage.getItem('enka-prefs-v2')||'{}');var t=p.theme||'auto';var h=new Date().getHours();var d=t==='dark'||(t==='auto'&&(h>=19||h<7));document.documentElement.dataset.theme=d?'dark':'light';document.documentElement.classList.toggle('dark',d);document.documentElement.classList.toggle('light',!d);if(p.reduceMotion||window.matchMedia('(prefers-reduced-motion: reduce)').matches)document.documentElement.dataset.motion='reduced';document.documentElement.classList.add('js');document.documentElement.dataset.page=(location.pathname.split('/').pop()||'index.html')}catch(e){document.documentElement.dataset.theme=(new Date().getHours()>=19||new Date().getHours()<7)?'dark':'light';document.documentElement.classList.add('js')}})();</script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>EN-KA Quick Tap & Dijital Ekosistem</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -909,6 +910,30 @@
         .glass-card:nth-child(5) { animation-delay: 0.55s; }
         .glass-card:nth-child(6) { animation-delay: 0.65s; }
     </style>
+<link rel="canonical" href="https://enkakumas.github.io/enka_quick_tap.html">
+<meta name="description" content="EN-KA Quick Tap — Tek dokunuşla EN-KAI, kalıp koleksiyonu ve mağaza iletişimine hızlı erişim.">
+<meta name="robots" content="index, follow">
+<meta property="og:title" content="EN-KA Quick Tap & Dijital Ekosistem">
+<meta property="og:description" content="EN-KA Quick Tap — Tek dokunuşla EN-KAI, kalıp koleksiyonu ve mağaza iletişimine hızlı erişim.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://enkakumas.github.io/enka_quick_tap.html">
+<meta property="og:image" content="https://enkakumas.github.io/logo.png">
+<meta name="theme-color" content="#F7F6F2">
+<link rel="stylesheet" href="dock.css">
+<style id="enka-dock-vars">
+:root{--surface:#FFFFFF;--surface-2:#F1EEE6;--line:#DDD6C8;--ink:#17171A;--muted:#6F6F78;--accent:#BC1B30}
+html.dark{--surface:#212126;--surface-2:#26262C;--line:#323239;--ink:#F4F3EF;--muted:#A3A3AC;--accent:#E85D6E}
+body{padding-bottom:104px}
+</style>
+<style id="enka-bg-static">
+.bg-mesh::before,.bg-mesh::after{animation:none!important}
+html{background:#F7F6F2}
+html[data-theme="dark"]{background:#18181B}
+</style>
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="EN-KA Quick Tap & Dijital Ekosistem">
+<meta name="twitter:description" content="EN-KA Quick Tap — Tek dokunuşla EN-KAI, kalıp koleksiyonu ve mağaza iletişimine hızlı erişim.">
+<meta name="twitter:image" content="https://enkakumas.github.io/logo.png">
 </head>
 <body class="has-top-banners">
     <div class="bg-mesh"></div>
@@ -1207,5 +1232,6 @@
             }); 
         });
     </script>
+<script src="dock.js" defer></script>
 </body>
 </html>
