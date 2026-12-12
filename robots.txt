@@ -1,10 +1,26 @@
+# OpenAI - ChatGPT Search
+User-agent: OAI-SearchBot
+Allow: /
+Disallow: /chatbot.html
+
+# OpenAI - AI Training
+User-agent: GPTBot
+Disallow: /
+
+# Google
+User-agent: Googlebot
+Allow: /
+Disallow: /chatbot.html
+
+# Bing
+User-agent: Bingbot
+Allow: /
+Disallow: /chatbot.html
+
+# All other search engines
 User-agent: *
 Allow: /
+Disallow: /chatbot.html
 
-User-agent: GPTBot
-Allow: /
-
-User-agent: Google-Extended
-Allow: /
-
-Sitemap: https://enkakumas.github.io/siteharitasi.xml
+# Sitemap
+Sitemap: https://enkakumas.github.io/sitemap.xml
