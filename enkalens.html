@@ -471,7 +471,11 @@
 
     /* ── Responsive ──────────────────────────────────── */
     @media (max-width: 400px) { .color-bar-wrap { width: 54px; } }
-  </style>
+  *{-webkit-tap-highlight-color:transparent}
+:focus{outline:none}
+:focus-visible{outline:2px solid rgba(23,23,26,.45);outline-offset:3px;border-radius:6px}
+html[data-theme="dark"] :focus-visible{outline-color:rgba(244,243,239,.5)}
+</style>
 <link rel="canonical" href="https://enkakumas.github.io/enkalens.html">
 <meta name="robots" content="index, follow">
 <meta name="theme-color" content="#F7F6F2">
